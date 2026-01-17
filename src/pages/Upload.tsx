@@ -402,11 +402,11 @@ const Upload = () => {
 
                   <div>
                     <label className="block text-sm font-medium text-gray-300 mb-2">
-                      p言p语 (语音标签)
+                      精彩语录 (语音标签)
                     </label>
                     <div className="flex flex-wrap gap-2 mb-3">
                       {speeches.length === 0 && (
-                        <p className="text-gray-500 text-sm">暂无p言p语，请先去“p言p语”栏目添加</p>
+                        <p className="text-gray-500 text-sm">暂无精彩语录，请先去“精彩语录”栏目添加</p>
                       )}
                       {speeches.map((speech) => (
                         <button

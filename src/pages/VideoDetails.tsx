@@ -218,7 +218,7 @@ const VideoDetails = () => {
                 <div className="flex flex-wrap gap-2 mb-4 pb-4 border-b border-slate-700">
                   <div className="flex items-center text-orange-500 mr-2">
                     <Tag className="h-4 w-4 mr-1" />
-                    <span className="text-sm font-medium">p言p语:</span>
+                    <span className="text-sm font-medium">精彩语录:</span>
                   </div>
                   {video.video_p_speeches.map((item, index) => (
                     <span 

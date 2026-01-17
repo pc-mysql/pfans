@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Search, Upload, User, LogOut, Image as ImageIcon } from 'lucide-react';
+import { Search, Upload, User, LogOut, Image as ImageIcon, Radio } from 'lucide-react';
 
 const Navbar = () => {
   const { user, signOut } = useAuth();
@@ -35,8 +35,12 @@ const Navbar = () => {
                   <ImageIcon className="w-4 h-4 mr-1" />
                   图片
                 </Link>
+                <Link to="/live" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium flex items-center text-red-500 animate-pulse">
+                  <Radio className="w-4 h-4 mr-1" />
+                  直播
+                </Link>
                 <Link to="/p-speeches" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium text-orange-400">
-                  p言p语
+                  精彩语录
                 </Link>
               </div>
             </div>

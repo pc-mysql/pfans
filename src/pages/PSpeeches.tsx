@@ -70,7 +70,7 @@ const PSpeeches = () => {
 
       if (error) {
         if (error.code === '23505') { // Unique violation
-          setError('这个p言p语已经存在了');
+          setError('这个精彩语录已经存在了');
         } else {
           throw error;
         }
@@ -91,7 +91,7 @@ const PSpeeches = () => {
 
   const handleDeleteSpeech = async (id: string) => {
     if (!user) return;
-    if (!window.confirm('确定要删除这个p言p语吗？删除后所有关联视频的这个标签也会消失。')) return;
+    if (!window.confirm('确定要删除这个精彩语录吗？删除后所有关联视频的这个标签也会消失。')) return;
 
     try {
       const { error } = await supabase
@@ -114,7 +114,7 @@ const PSpeeches = () => {
         <div>
           <h1 className="text-3xl font-bold text-white flex items-center">
             <MessageSquare className="mr-3 h-8 w-8 text-orange-500" />
-            p言p语大赏
+            精彩语录大赏
           </h1>
           <p className="mt-2 text-gray-400">收录无畏契约中的各种经典语录和黑话</p>
         </div>
@@ -129,7 +129,7 @@ const PSpeeches = () => {
               type="text"
               value={newSpeech}
               onChange={(e) => setNewSpeech(e.target.value)}
-              placeholder="输入你听到的p言p语..."
+              placeholder="输入你听到的精彩语录..."
               className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all"
             />
             {error && <p className="mt-2 text-red-400 text-sm">{error}</p>}
@@ -183,7 +183,7 @@ const PSpeeches = () => {
       
       {!loading && speeches.length === 0 && (
         <div className="text-center py-12 text-gray-500 bg-slate-800/50 rounded-lg border border-dashed border-slate-700">
-          <p>还没有p言p语，快来贡献第一个吧！</p>
+          <p>还没有精彩语录，快来贡献第一个吧！</p>
         </div>
       )}
     </div>

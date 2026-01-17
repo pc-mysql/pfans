@@ -10,6 +10,7 @@ import VideoDetails from './pages/VideoDetails';
 import Profile from './pages/Profile';
 import PSpeeches from './pages/PSpeeches';
 import Gallery from './pages/Gallery';
+import Live from './pages/Live';
 
 function App() {
   return (
@@ -27,6 +28,7 @@ function App() {
               <Route path="/profile/:userId" element={<Profile />} />
               <Route path="/p-speeches" element={<PSpeeches />} />
               <Route path="/gallery" element={<Gallery />} />
+              <Route path="/live" element={<Live />} />
               {/* Category routes can reuse Home component with params if implemented */}
               <Route path="/category/:category" element={<Home />} />
             </Routes>
