@@ -13,6 +13,7 @@ import Gallery from './pages/Gallery';
 import AdminDashboard from './pages/AdminDashboard';
 import MatchReview from './pages/MatchReview';
 import VideoTimeline from './pages/VideoTimeline';
+import Users from './pages/Users';
 
 function App() {
   return (
@@ -29,6 +30,7 @@ function App() {
               <Route path="/video/:id" element={<VideoDetails />} />
               <Route path="/videos" element={<VideoTimeline />} />
               <Route path="/profile/:userId" element={<Profile />} />
+              <Route path="/users" element={<Users />} />
               <Route path="/p-speeches" element={<PSpeeches />} />
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/admin" element={<AdminDashboard />} />

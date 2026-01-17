@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Search, Upload, User, LogOut, Image as ImageIcon, ShieldAlert, ClipboardList, Film } from 'lucide-react';
+import { Search, Upload, User, LogOut, Image as ImageIcon, ShieldAlert, ClipboardList, Film, Users } from 'lucide-react';
 
 const Navbar = () => {
   const { user, signOut } = useAuth();
@@ -46,6 +46,10 @@ const Navbar = () => {
                 </Link>
                 <Link to="/p-speeches" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium text-orange-400">
                   精彩语录
+                </Link>
+                <Link to="/users" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium flex items-center">
+                  <Users className="w-4 h-4 mr-1" />
+                  用户列表
                 </Link>
               </div>
             </div>
