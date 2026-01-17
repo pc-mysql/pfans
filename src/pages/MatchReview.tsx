@@ -5,25 +5,25 @@ import { Calendar, Plus, Save, Tag, X, ChevronDown, ChevronUp } from 'lucide-rea
 
 // Data Constants
 const MAPS = [
-  'Ascent', 'Bind', 'Breeze', 'Fracture', 'Haven', 
-  'Icebox', 'Lotus', 'Pearl', 'Split', 'Sunset', 'Abyss'
+  '亚海悬城 (Ascent)', '源工重镇 (Bind)', '微风岛屿 (Breeze)', '裂变峡谷 (Fracture)', '隐世修所 (Haven)', 
+  '森寒冬港 (Icebox)', '莲华古城 (Lotus)', '深海明珠 (Pearl)', '分裂 (Split)', '日落之城 (Sunset)', '幽邃地窟 (Abyss)'
 ];
 
 const GAME_MODES = [
-  'Competitive', 'Unrated', 'Swiftplay', 'Spike Rush', 
-  'Deathmatch', 'Team Deathmatch', 'Premier', 'Escalation'
+  '排位赛', '普通模式', '极速模式', '乱斗模式', 
+  '死斗模式', '团队死斗', 'Premier', '升级模式'
 ];
 
 const AGENTS = [
-  'Jett', 'Phoenix', 'Reyna', 'Raze', 'Yoru', 'Neon', 'Iso', // Duelists
-  'Sova', 'Breach', 'Skye', 'KAY/O', 'Fade', 'Gekko', // Initiators
-  'Brimstone', 'Viper', 'Omen', 'Astra', 'Harbor', 'Clove', // Controllers
-  'Sage', 'Cypher', 'Killjoy', 'Chamber', 'Deadlock', 'Vyse' // Sentinels
+  '捷风 (Jett)', '不死鸟 (Phoenix)', '蕾娜 (Reyna)', '雷兹 (Raze)', '夜露 (Yoru)', '霓虹 (Neon)', '壹决 (Iso)', // Duelists
+  '索瓦 (Sova)', '铁臂 (Breach)', '斯凯 (Skye)', 'K/O (KAY/O)', '黑梦 (Fade)', '盖柯 (Gekko)', // Initiators
+  '炼狱 (Brimstone)', '薇毒 (Viper)', '幽影 (Omen)', '星礈 (Astra)', '哈泊 (Harbor)', '柯乐芙 (Clove)', // Controllers
+  '贤者 (Sage)', '零 (Cypher)', '奇乐 (Killjoy)', '尚勃勒 (Chamber)', '戴德洛克 (Deadlock)', '韦斯 (Vyse)' // Sentinels
 ];
 
 const COMMON_TAGS = [
-  'Aim Issue', 'Positioning', 'Game Sense', 'Utility Usage', 
-  'Communication', 'Tilt', 'Economy', 'Timing', 'Teamwork'
+  '枪法失误', '走位问题', '意识模糊', '技能空放', 
+  '沟通不畅', '心态爆炸', '经济崩盘', '时机不对', '配合脱节'
 ];
 
 interface MatchReview {
@@ -48,9 +48,9 @@ const MatchReview = () => {
 
   // Form State
   const [formData, setFormData] = useState({
-    map_name: 'Ascent',
-    game_mode: 'Competitive',
-    agent_played: 'Jett',
+    map_name: '亚海悬城 (Ascent)',
+    game_mode: '排位赛',
+    agent_played: '捷风 (Jett)',
     result: 'Win',
     kda: '',
     rank_score_change: 0,
@@ -106,9 +106,9 @@ const MatchReview = () => {
 
       // Reset form and refresh list
       setFormData({
-        map_name: 'Ascent',
-        game_mode: 'Competitive',
-        agent_played: 'Jett',
+        map_name: '亚海悬城 (Ascent)',
+        game_mode: '排位赛',
+        agent_played: '捷风 (Jett)',
         result: 'Win',
         kda: '',
         rank_score_change: 0,
