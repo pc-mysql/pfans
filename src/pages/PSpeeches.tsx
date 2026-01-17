@@ -31,27 +31,44 @@ const PSpeeches = () => {
   const fetchSpeeches = async () => {
     try {
       // Fetch speeches
+      console.log('Fetching speeches...');
       const { data, error } = await supabase
         .from('p_speeches')
         .select(`
-          *,
-          users (
-            username,
-            avatar_url
-          ),
-          video_p_speeches (count)
+          id,
+          content,
+          created_at,
+          user_id
         `)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error:', error);
+        throw error;
+      }
 
-      // Process data to include usage count
-      const processed = data?.map((s: any) => ({
+      // Fetch user details separately to debug relationship
+      const userIds = [...new Set(data?.map(s => s.user_id).filter(Boolean))];
+      let usersMap: Record<string, any> = {};
+      
+      if (userIds.length > 0) {
+        const { data: users, error: userError } = await supabase
+          .from('users')
+          .select('id, username, avatar_url')
+          .in('id', userIds);
+          
+        if (!userError && users) {
+          usersMap = users.reduce((acc, user) => ({ ...acc, [user.id]: user }), {});
+        }
+      }
+      
+      const processed = data?.map(s => ({
         ...s,
-        usage_count: s.video_p_speeches?.[0]?.count || 0
-      })) || [];
+        users: s.user_id ? usersMap[s.user_id] : null
+      }));
 
-      setSpeeches(processed);
+      console.log('Processed data:', processed);
+      setSpeeches((processed as any) || []);
     } catch (err) {
       console.error('Error fetching speeches:', err);
     } finally {
