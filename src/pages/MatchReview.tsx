@@ -33,6 +33,7 @@ interface MatchRound {
   description: string;
   tags: string[];
   video_id?: string;
+  video_timestamp?: number;
   videos?: {
     id: string;
     title: string;
@@ -70,11 +71,13 @@ const MatchReview = () => {
   // Round Form State
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
   const [roundForm, setRoundForm] = useState({
-    round_score: '',
+    my_score: '',
+    enemy_score: '',
     description: '',
     newTag: '',
     tags: [] as string[],
-    video_id: ''
+    video_id: '',
+    timestamp_str: '' // MM:SS format
   });
 
   // Form State
@@ -128,6 +131,7 @@ const MatchReview = () => {
             description,
             tags,
             video_id,
+            video_timestamp,
             videos (
               id,
               title
@@ -208,15 +212,29 @@ const MatchReview = () => {
   };
 
   const handleAddRound = async (matchId: string) => {
-    if (!roundForm.round_score.trim()) return;
+    if (!roundForm.my_score || !roundForm.enemy_score) return;
+
+    const round_score = `${roundForm.my_score}-${roundForm.enemy_score}`;
+    
+    // Parse timestamp (MM:SS) to seconds
+    let video_timestamp = null;
+    if (roundForm.timestamp_str) {
+      const parts = roundForm.timestamp_str.split(':');
+      if (parts.length === 2) {
+        video_timestamp = parseInt(parts[0]) * 60 + parseInt(parts[1]);
+      } else if (parts.length === 1) {
+        video_timestamp = parseInt(parts[0]);
+      }
+    }
 
     try {
       const { error } = await supabase.from('match_rounds').insert({
         match_review_id: matchId,
-        round_score: roundForm.round_score,
+        round_score,
         description: roundForm.description,
         tags: roundForm.tags,
-        video_id: roundForm.video_id || null
+        video_id: roundForm.video_id || null,
+        video_timestamp
       });
 
       if (error) throw error;
@@ -224,11 +242,13 @@ const MatchReview = () => {
       // Refresh
       fetchReviews();
       setRoundForm({
-        round_score: '',
+        my_score: '',
+        enemy_score: '',
         description: '',
         newTag: '',
         tags: [],
-        video_id: ''
+        video_id: '',
+        timestamp_str: ''
       });
       setSelectedMatchId(null);
     } catch (error) {
@@ -644,14 +664,24 @@ const MatchReview = () => {
                   <div className="bg-slate-900 rounded p-4 mb-4 animate-fade-in">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
                       <div>
-                        <label className="block text-xs text-gray-500 mb-1">比分 (如 5-8)</label>
-                        <input
-                          type="text"
-                          value={roundForm.round_score}
-                          onChange={(e) => setRoundForm({ ...roundForm, round_score: e.target.value })}
-                          className="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-sm"
-                          placeholder="5-8"
-                        />
+                        <label className="block text-xs text-gray-500 mb-1">比分 (我方 - 敌方)</label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            value={roundForm.my_score}
+                            onChange={(e) => setRoundForm({ ...roundForm, my_score: e.target.value })}
+                            className="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-sm text-center"
+                            placeholder="5"
+                          />
+                          <span className="text-gray-400">-</span>
+                          <input
+                            type="number"
+                            value={roundForm.enemy_score}
+                            onChange={(e) => setRoundForm({ ...roundForm, enemy_score: e.target.value })}
+                            className="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-sm text-center"
+                            placeholder="8"
+                          />
+                        </div>
                       </div>
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">描述</label>
@@ -665,20 +695,33 @@ const MatchReview = () => {
                       </div>
                     </div>
 
-                    <div className="mb-3">
-                      <label className="block text-xs text-gray-500 mb-1">关联视频</label>
-                      <select
-                        value={roundForm.video_id}
-                        onChange={(e) => setRoundForm({ ...roundForm, video_id: e.target.value })}
-                        className="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-sm"
-                      >
-                        <option value="">选择视频 (可选)</option>
-                        {userVideos.map(video => (
-                          <option key={video.id} value={video.id}>
-                            {video.title} ({new Date(video.created_at).toLocaleDateString()})
-                          </option>
-                        ))}
-                      </select>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
+                      <div>
+                        <label className="block text-xs text-gray-500 mb-1">关联视频</label>
+                        <select
+                          value={roundForm.video_id}
+                          onChange={(e) => setRoundForm({ ...roundForm, video_id: e.target.value })}
+                          className="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-sm"
+                        >
+                          <option value="">选择视频 (可选)</option>
+                          {userVideos.map(video => (
+                            <option key={video.id} value={video.id}>
+                              {video.title} ({new Date(video.created_at).toLocaleDateString()})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs text-gray-500 mb-1">视频时间点 (MM:SS)</label>
+                        <input
+                          type="text"
+                          value={roundForm.timestamp_str}
+                          onChange={(e) => setRoundForm({ ...roundForm, timestamp_str: e.target.value })}
+                          className="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-sm"
+                          placeholder="例如 12:30"
+                          disabled={!roundForm.video_id}
+                        />
+                      </div>
                     </div>
                     
                     <div className="mb-3">
@@ -736,12 +779,15 @@ const MatchReview = () => {
                             <span className="text-gray-300 text-sm">{round.description}</span>
                             {round.videos && (
                               <Link 
-                                to={`/video/${round.video_id}`}
+                                to={`/video/${round.video_id}${round.video_timestamp ? `?t=${round.video_timestamp}` : ''}`}
                                 className="ml-2 text-blue-400 hover:text-blue-300 flex items-center text-xs"
-                                title={`跳转到视频: ${round.videos.title}`}
+                                title={`跳转到视频: ${round.videos.title} ${round.video_timestamp ? `(${Math.floor(round.video_timestamp / 60)}:${(round.video_timestamp % 60).toString().padStart(2, '0')})` : ''}`}
                               >
                                 <Video className="h-3 w-3 mr-1" />
-                                观看回放
+                                {round.video_timestamp 
+                                  ? `观看回放 (${Math.floor(round.video_timestamp / 60)}:${(round.video_timestamp % 60).toString().padStart(2, '0')})`
+                                  : '观看回放'
+                                }
                               </Link>
                             )}
                           </div>

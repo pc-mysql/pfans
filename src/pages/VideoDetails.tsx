@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import React, { useEffect, useState, useRef } from 'react';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { Loader2, ThumbsUp, Share2, Calendar, Eye, Tag } from 'lucide-react';
@@ -33,11 +33,22 @@ interface Video {
 
 const VideoDetails = () => {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const [video, setVideo] = useState<Video | null>(null);
   const [loading, setLoading] = useState(true);
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    // Check for timestamp in URL query param 't'
+    const timestamp = searchParams.get('t');
+    if (timestamp && videoRef.current) {
+      videoRef.current.currentTime = parseInt(timestamp);
+      videoRef.current.play();
+    }
+  }, [searchParams, loading]); // Run when loading finishes and video is ready
 
   useEffect(() => {
     if (id) {
@@ -159,6 +170,7 @@ const VideoDetails = () => {
           {/* Video Player */}
           <div className="aspect-video bg-black rounded-lg overflow-hidden shadow-xl">
             <video 
+              ref={videoRef}
               src={video.file_path} 
               className="w-full h-full object-contain"
               controls
