@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Loader2, Image as ImageIcon } from 'lucide-react';
+import { Loader2, Image as ImageIcon, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 interface Image {
   id: string;
   title: string;
   file_path: string;
   created_at: string;
+  user_id: string;
   users: {
     username: string;
     avatar_url: string | null;
@@ -15,8 +17,12 @@ interface Image {
 }
 
 const Gallery = () => {
+  const { user } = useAuth();
   const [images, setImages] = useState<Image[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Admin check
+  const isAdmin = user?.email === 'admin@pfans.com' || user?.user_metadata?.username === 'pc';
 
   useEffect(() => {
     fetchImages();
@@ -31,6 +37,7 @@ const Gallery = () => {
           title,
           file_path,
           created_at,
+          user_id,
           users (
             username,
             avatar_url
@@ -44,6 +51,18 @@ const Gallery = () => {
       console.error('Error fetching images:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteImage = async (id: string) => {
+    if (!confirm('确定要删除这张图片吗？')) return;
+    try {
+      const { error } = await supabase.from('images').delete().eq('id', id);
+      if (error) throw error;
+      setImages(images.filter(img => img.id !== id));
+    } catch (error) {
+      console.error('Error deleting image:', error);
+      alert('删除失败');
     }
   };
 
@@ -98,6 +117,18 @@ const Gallery = () => {
                   loading="lazy"
                 />
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+                {(isAdmin || user?.id === image.user_id) && (
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleDeleteImage(image.id);
+                    }}
+                    className="absolute top-2 right-2 p-1.5 bg-black/50 hover:bg-red-600 rounded-full text-white opacity-0 group-hover:opacity-100 transition-all"
+                    title="删除"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
               </div>
               <div className="p-4">
                 <div className="flex items-start space-x-3">

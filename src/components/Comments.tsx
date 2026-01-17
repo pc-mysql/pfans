@@ -81,6 +81,9 @@ const Comments: React.FC<CommentsProps> = ({ videoId }) => {
     }
   };
 
+  // Admin check
+  const isAdmin = user?.email === 'admin@pfans.com' || user?.user_metadata?.username === 'pc';
+
   const handleDelete = async (commentId: string) => {
     if (!confirm('确定要删除这条评论吗？')) return;
 
@@ -172,7 +175,7 @@ const Comments: React.FC<CommentsProps> = ({ videoId }) => {
                       {new Date(comment.created_at).toLocaleDateString()}
                     </span>
                   </div>
-                  {user && user.id === comment.user_id && (
+                  {user && (user.id === comment.user_id || isAdmin) && (
                     <button
                       onClick={() => handleDelete(comment.id)}
                       className="text-gray-500 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"

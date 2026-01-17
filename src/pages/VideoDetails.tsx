@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useParams, Link, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { Loader2, ThumbsUp, Share2, Calendar, Eye, Tag } from 'lucide-react';
+import { Loader2, ThumbsUp, Share2, Calendar, Eye, Tag, Trash2 } from 'lucide-react';
 import Comments from '../components/Comments';
 
 interface Video {
@@ -34,12 +34,16 @@ interface Video {
 const VideoDetails = () => {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [video, setVideo] = useState<Video | null>(null);
   const [loading, setLoading] = useState(true);
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
+
+  // Admin check
+  const isAdmin = user?.email === 'admin@pfans.com' || user?.user_metadata?.username === 'pc';
 
   useEffect(() => {
     // Check for timestamp in URL query param 't'
@@ -147,6 +151,24 @@ const VideoDetails = () => {
     alert('链接已复制到剪贴板！');
   };
 
+  const handleDeleteVideo = async () => {
+    if (!video || !user) return;
+    if (!confirm('确定要删除这个视频吗？此操作不可撤销。')) return;
+
+    try {
+      // First delete related records (if no cascade) - Supabase usually handles this if configured, but to be safe or if storage needs deletion
+      const { error } = await supabase.from('videos').delete().eq('id', video.id);
+
+      if (error) throw error;
+
+      alert('视频已删除');
+      navigate('/');
+    } catch (error) {
+      console.error('Error deleting video:', error);
+      alert('删除失败');
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[50vh]">
@@ -201,6 +223,15 @@ const VideoDetails = () => {
                     </p>
                   </div>
                 </Link>
+                {(isAdmin || user?.id === video.user_id) && (
+                  <button
+                    onClick={handleDeleteVideo}
+                    className="p-2 text-gray-500 hover:text-red-500 transition-colors"
+                    title="删除视频"
+                  >
+                    <Trash2 className="h-5 w-5" />
+                  </button>
+                )}
               </div>
 
               <div className="flex items-center space-x-4">

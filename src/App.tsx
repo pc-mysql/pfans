@@ -12,6 +12,7 @@ import PSpeeches from './pages/PSpeeches';
 import Gallery from './pages/Gallery';
 import AdminDashboard from './pages/AdminDashboard';
 import MatchReview from './pages/MatchReview';
+import VideoTimeline from './pages/VideoTimeline';
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
               <Route path="/register" element={<Register />} />
               <Route path="/upload" element={<Upload />} />
               <Route path="/video/:id" element={<VideoDetails />} />
+              <Route path="/videos" element={<VideoTimeline />} />
               <Route path="/profile/:userId" element={<Profile />} />
               <Route path="/p-speeches" element={<PSpeeches />} />
               <Route path="/gallery" element={<Gallery />} />

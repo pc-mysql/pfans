@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Search, Upload, User, LogOut, Image as ImageIcon, ShieldAlert, ClipboardList } from 'lucide-react';
+import { Search, Upload, User, LogOut, Image as ImageIcon, ShieldAlert, ClipboardList, Film } from 'lucide-react';
 
 const Navbar = () => {
   const { user, signOut } = useAuth();
@@ -12,7 +12,9 @@ const Navbar = () => {
     navigate('/login');
   };
 
-  const isAdmin = user?.email === 'admin@pfans.com';
+  // Admin check: email is admin@pfans.com OR username is 'pc' (we need to check user_metadata for this)
+  // Since user object structure depends on Supabase, usually user_metadata is inside user.
+  const isAdmin = user?.email === 'admin@pfans.com' || user?.user_metadata?.username === 'pc';
 
   return (
     <nav className="bg-slate-900 border-b border-slate-800 text-white">
@@ -26,6 +28,10 @@ const Navbar = () => {
               <div className="ml-10 flex items-baseline space-x-4">
                 <Link to="/" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium">
                   首页
+                </Link>
+                <Link to="/videos" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium flex items-center">
+                  <Film className="w-4 h-4 mr-1" />
+                  视频
                 </Link>
                 <Link to="/review" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium flex items-center text-blue-400">
                   <ClipboardList className="w-4 h-4 mr-1" />

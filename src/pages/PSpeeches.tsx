@@ -108,6 +108,8 @@ const PSpeeches = () => {
     }
   };
 
+  const isAdmin = user?.email === 'admin@pfans.com' || user?.user_metadata?.username === 'pc';
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex justify-between items-center mb-8">
@@ -155,7 +157,7 @@ const PSpeeches = () => {
               key={speech.id}
               className="bg-slate-800 rounded-lg p-6 hover:bg-slate-750 border border-slate-700 hover:border-orange-500/50 transition-all group relative"
             >
-              {user && (
+              {isAdmin && (
                 <button
                   onClick={() => handleDeleteSpeech(speech.id)}
                   className="absolute top-2 right-2 p-1 text-gray-500 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
