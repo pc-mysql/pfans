@@ -1,0 +1,236 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabase';
+import { Upload as UploadIcon, X, Loader2, Film } from 'lucide-react';
+
+const Upload = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [file, setFile] = useState<File | null>(null);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [category, setCategory] = useState('competitive');
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) {
+      navigate('/login');
+    }
+  }, [user, navigate]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const selectedFile = e.target.files[0];
+      if (!selectedFile.type.startsWith('video/')) {
+        setError('请选择有效的视频文件');
+        return;
+      }
+      setFile(selectedFile);
+      setPreviewUrl(URL.createObjectURL(selectedFile));
+      setError(null);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      const droppedFile = e.dataTransfer.files[0];
+      if (!droppedFile.type.startsWith('video/')) {
+        setError('请选择有效的视频文件');
+        return;
+      }
+      setFile(droppedFile);
+      setPreviewUrl(URL.createObjectURL(droppedFile));
+      setError(null);
+    }
+  };
+
+  const getVideoDuration = (file: File): Promise<number> => {
+    return new Promise((resolve) => {
+      const video = document.createElement('video');
+      video.preload = 'metadata';
+      video.onloadedmetadata = function() {
+        window.URL.revokeObjectURL(video.src);
+        resolve(Math.round(video.duration));
+      };
+      video.onerror = function() {
+        resolve(0);
+      };
+      video.src = URL.createObjectURL(file);
+    });
+  };
+
+  const handleUpload = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!file || !user) return;
+
+    setUploading(true);
+    setError(null);
+
+    try {
+      const duration = await getVideoDuration(file);
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+
+      // Upload file to storage
+      const { error: uploadError } = await supabase.storage
+        .from('videos')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('videos')
+        .getPublicUrl(fileName);
+
+      // Insert record into database
+      const { error: dbError } = await supabase.from('videos').insert({
+        user_id: user.id,
+        title,
+        description,
+        category,
+        file_path: publicUrl, // Store public URL directly or relative path
+        duration,
+        view_count: 0,
+      });
+
+      if (dbError) throw dbError;
+
+      navigate('/');
+    } catch (err: any) {
+      setError(err.message || '上传失败，请重试');
+      setUploading(false);
+    }
+  };
+
+  const clearFile = () => {
+    setFile(null);
+    setPreviewUrl(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <h1 className="text-3xl font-bold text-white mb-6">上传录像</h1>
+      
+      <div className="bg-slate-800 rounded-lg p-6 shadow-lg">
+        {error && (
+          <div className="mb-6 bg-red-500/10 border border-red-500 text-red-500 px-4 py-3 rounded text-sm">
+            {error}
+          </div>
+        )}
+
+        {!file ? (
+          <div
+            className="border-2 border-dashed border-slate-600 rounded-lg p-12 text-center hover:border-orange-500 transition-colors cursor-pointer"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={handleDrop}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <UploadIcon className="mx-auto h-12 w-12 text-gray-400" />
+            <p className="mt-4 text-gray-400">拖拽视频文件到此处或点击选择</p>
+            <p className="mt-2 text-sm text-gray-500">支持 MP4, WebM 等格式</p>
+            <input
+              type="file"
+              ref={fileInputRef}
+              className="hidden"
+              accept="video/*"
+              onChange={handleFileChange}
+            />
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <div className="relative bg-black rounded-lg overflow-hidden aspect-video group">
+              <video src={previewUrl || ''} className="w-full h-full object-contain" controls />
+              <button
+                onClick={clearFile}
+                className="absolute top-2 right-2 p-1 bg-black/50 rounded-full text-white hover:bg-red-500 transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpload} className="space-y-6">
+              <div>
+                <label htmlFor="title" className="block text-sm font-medium text-gray-300">
+                  标题
+                </label>
+                <input
+                  type="text"
+                  id="title"
+                  required
+                  className="mt-1 block w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="给你的录像起个标题"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="description" className="block text-sm font-medium text-gray-300">
+                  描述
+                </label>
+                <textarea
+                  id="description"
+                  rows={4}
+                  className="mt-1 block w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="描述一下这个精彩时刻..."
+                />
+              </div>
+
+              <div>
+                <label htmlFor="category" className="block text-sm font-medium text-gray-300">
+                  分类
+                </label>
+                <select
+                  id="category"
+                  className="mt-1 block w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  <option value="competitive">排位赛</option>
+                  <option value="unrated">普通模式</option>
+                  <option value="deathmatch">死斗模式</option>
+                  <option value="highlights">精彩集锦</option>
+                  <option value="tutorial">教学视频</option>
+                </select>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={uploading}
+                  className="flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {uploading ? (
+                    <>
+                      <Loader2 className="animate-spin -ml-1 mr-2 h-5 w-5" />
+                      上传中...
+                    </>
+                  ) : (
+                    <>
+                      <UploadIcon className="-ml-1 mr-2 h-5 w-5" />
+                      发布录像
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default Upload;

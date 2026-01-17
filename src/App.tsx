@@ -1,0 +1,36 @@
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import Navbar from './components/Navbar';
+import Home from './pages/Home';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Upload from './pages/Upload';
+import VideoDetails from './pages/VideoDetails';
+import Profile from './pages/Profile';
+
+function App() {
+  return (
+    <AuthProvider>
+      <Router>
+        <div className="min-h-screen bg-[#1a1a2e] text-white">
+          <Navbar />
+          <main>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/upload" element={<Upload />} />
+              <Route path="/video/:id" element={<VideoDetails />} />
+              <Route path="/profile/:userId" element={<Profile />} />
+              {/* Category routes can reuse Home component with params if implemented */}
+              <Route path="/category/:category" element={<Home />} />
+            </Routes>
+          </main>
+        </div>
+      </Router>
+    </AuthProvider>
+  );
+}
+
+export default App;
