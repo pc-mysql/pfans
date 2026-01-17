@@ -126,17 +126,6 @@ const BilibiliLive = () => {
         </form>
       </div>
 
-      <div className="bg-slate-800 rounded-xl p-6 shadow-lg border border-slate-700 mb-8">
-        <div className="text-sm text-gray-400 flex items-start">
-          <AlertCircle className="h-4 w-4 mr-1.5 mt-0.5 flex-shrink-0 text-yellow-500" />
-          <p>
-            注意：本工具仅供学习研究使用。部分直播间可能需要鉴权或无法直接获取。
-            <br />
-            获取到的链接通常为 .flv 或 .m3u8 格式，可以使用 PotPlayer、VLC 或 ffmpeg 播放/录制。
-          </p>
-        </div>
-      </div>
-
       {error && (
         <div className="bg-red-900/50 border border-red-500 text-red-200 px-6 py-4 rounded-lg mb-8">
           {error}
@@ -217,16 +206,6 @@ const BilibiliLive = () => {
                 </div>
               </div>
             ))}
-          </div>
-
-          <div className="mt-6 border-t border-slate-700 pt-4">
-            <h3 className="text-lg font-medium text-white mb-2">使用方法</h3>
-            <ul className="list-disc list-inside text-gray-400 text-sm space-y-1">
-              <li>复制上面的链接</li>
-              <li>打开 PotPlayer 或 VLC 播放器</li>
-              <li>按 Ctrl+U (PotPlayer) 或 Ctrl+N (VLC)</li>
-              <li>粘贴链接并播放</li>
-            </ul>
           </div>
         </div>
       )}

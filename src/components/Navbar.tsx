@@ -53,7 +53,7 @@ const Navbar = () => {
                 </Link>
                 <Link to="/bili-live" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium flex items-center">
                   <Tv className="w-4 h-4 mr-1 text-pink-500" />
-                  B站抓流
+                  直播间
                 </Link>
               </div>
             </div>
