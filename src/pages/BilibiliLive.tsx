@@ -9,13 +9,21 @@ interface StreamUrl {
 }
 
 const BilibiliLive = () => {
-  const [roomId, setRoomId] = useState('');
+  const [roomId, setRoomId] = useState('14487814');
   const [loading, setLoading] = useState(false);
   const [streamUrls, setStreamUrls] = useState<StreamUrl[]>([]);
   const [error, setError] = useState('');
   const [activeUrl, setActiveUrl] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
   const playerRef = useRef<flvjs.Player | null>(null);
+  const initialLoadDone = useRef(false);
+
+  useEffect(() => {
+    if (!initialLoadDone.current) {
+      initialLoadDone.current = true;
+      fetchStreamUrl();
+    }
+  }, []);
 
   useEffect(() => {
     if (activeUrl && videoRef.current) {
@@ -53,8 +61,8 @@ const BilibiliLive = () => {
     };
   }, [activeUrl]);
 
-  const fetchStreamUrl = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const fetchStreamUrl = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!roomId) return;
 
     setLoading(true);
@@ -104,33 +112,22 @@ const BilibiliLive = () => {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex items-center mb-8">
         <Tv className="h-8 w-8 text-pink-500 mr-3" />
-        <h1 className="text-3xl font-bold text-white">Bilibili 直播抓流</h1>
+        <h1 className="text-3xl font-bold text-white">专属直播间 (14487814)</h1>
+      </div>
+
+      {/* Hidden search form for internal logic */}
+      <div className="hidden">
+        <form onSubmit={fetchStreamUrl}>
+          <input
+            type="text"
+            value={roomId}
+            onChange={(e) => setRoomId(e.target.value)}
+          />
+        </form>
       </div>
 
       <div className="bg-slate-800 rounded-xl p-6 shadow-lg border border-slate-700 mb-8">
-        <form onSubmit={fetchStreamUrl} className="flex gap-4">
-          <div className="relative flex-1">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-5 w-5 text-gray-400" />
-            </div>
-            <input
-              type="text"
-              value={roomId}
-              onChange={(e) => setRoomId(e.target.value)}
-              className="block w-full pl-10 pr-3 py-3 border border-slate-600 rounded-lg leading-5 bg-slate-700 text-gray-300 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 sm:text-sm transition duration-150 ease-in-out"
-              placeholder="请输入 Bilibili 直播间号 (例如: 21672017)"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="px-6 py-3 bg-pink-500 hover:bg-pink-600 text-white font-medium rounded-lg transition-colors flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? '获取中...' : '获取直播流'}
-          </button>
-        </form>
-
-        <div className="mt-4 text-sm text-gray-400 flex items-start">
+        <div className="text-sm text-gray-400 flex items-start">
           <AlertCircle className="h-4 w-4 mr-1.5 mt-0.5 flex-shrink-0 text-yellow-500" />
           <p>
             注意：本工具仅供学习研究使用。部分直播间可能需要鉴权或无法直接获取。
