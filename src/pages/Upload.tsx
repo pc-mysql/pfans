@@ -2,7 +2,12 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Upload as UploadIcon, X, Loader2, Film } from 'lucide-react';
+import { Upload as UploadIcon, X, Loader2, Film, Plus, Tag } from 'lucide-react';
+
+interface PSpeech {
+  id: string;
+  content: string;
+}
 
 const Upload = () => {
   const { user } = useAuth();
@@ -16,12 +21,65 @@ const Upload = () => {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  
+  // p言p语 state
+  const [speeches, setSpeeches] = useState<PSpeech[]>([]);
+  const [selectedSpeeches, setSelectedSpeeches] = useState<string[]>([]);
+  const [newSpeech, setNewSpeech] = useState('');
+  const [addingSpeech, setAddingSpeech] = useState(false);
 
   useEffect(() => {
     if (!user) {
       navigate('/login');
     }
+    fetchSpeeches();
   }, [user, navigate]);
+
+  const fetchSpeeches = async () => {
+    const { data } = await supabase.from('p_speeches').select('*').order('created_at', { ascending: false });
+    if (data) setSpeeches(data);
+  };
+
+  const handleAddSpeech = async () => {
+    if (!newSpeech.trim()) return;
+    setAddingSpeech(true);
+    try {
+      // Check if already exists
+      const existing = speeches.find(s => s.content === newSpeech.trim());
+      if (existing) {
+        if (!selectedSpeeches.includes(existing.id)) {
+          setSelectedSpeeches([...selectedSpeeches, existing.id]);
+        }
+        setNewSpeech('');
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('p_speeches')
+        .insert({ content: newSpeech.trim() })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      if (data) {
+        setSpeeches([data, ...speeches]);
+        setSelectedSpeeches([...selectedSpeeches, data.id]);
+        setNewSpeech('');
+      }
+    } catch (err) {
+      console.error('Error adding speech:', err);
+    } finally {
+      setAddingSpeech(false);
+    }
+  };
+
+  const toggleSpeech = (id: string) => {
+    if (selectedSpeeches.includes(id)) {
+      setSelectedSpeeches(selectedSpeeches.filter(s => s !== id));
+    } else {
+      setSelectedSpeeches([...selectedSpeeches, id]);
+    }
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -90,7 +148,7 @@ const Upload = () => {
         .getPublicUrl(fileName);
 
       // Insert record into database
-      const { error: dbError } = await supabase.from('videos').insert({
+      const { data: videoData, error: dbError } = await supabase.from('videos').insert({
         user_id: user.id,
         title,
         description,
@@ -98,9 +156,23 @@ const Upload = () => {
         file_path: publicUrl, // Store public URL directly or relative path
         duration,
         view_count: 0,
-      });
+      }).select().single();
 
       if (dbError) throw dbError;
+
+      // Insert p_speeches
+      if (selectedSpeeches.length > 0 && videoData) {
+        const speechInserts = selectedSpeeches.map(speechId => ({
+          video_id: videoData.id,
+          p_speech_id: speechId
+        }));
+        
+        const { error: speechError } = await supabase
+          .from('video_p_speeches')
+          .insert(speechInserts);
+          
+        if (speechError) console.error('Error linking speeches:', speechError);
+      }
 
       navigate('/');
     } catch (err: any) {
@@ -204,6 +276,51 @@ const Upload = () => {
                   <option value="highlights">精彩集锦</option>
                   <option value="tutorial">教学视频</option>
                 </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  p言p语 (语音标签)
+                </label>
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {speeches.map((speech) => (
+                    <button
+                      key={speech.id}
+                      type="button"
+                      onClick={() => toggleSpeech(speech.id)}
+                      className={`px-3 py-1 rounded-full text-sm transition-colors ${
+                        selectedSpeeches.includes(speech.id)
+                          ? 'bg-orange-600 text-white'
+                          : 'bg-slate-700 text-gray-300 hover:bg-slate-600'
+                      }`}
+                    >
+                      {speech.content}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newSpeech}
+                    onChange={(e) => setNewSpeech(e.target.value)}
+                    placeholder="添加新的p言p语..."
+                    className="flex-1 px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddSpeech();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddSpeech}
+                    disabled={!newSpeech.trim() || addingSpeech}
+                    className="px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-white hover:bg-slate-600 disabled:opacity-50"
+                  >
+                    <Plus className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
 
               <div className="flex justify-end">

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { Loader2, ThumbsUp, Share2, Calendar, Eye } from 'lucide-react';
+import { Loader2, ThumbsUp, Share2, Calendar, Eye, Tag } from 'lucide-react';
 import Comments from '../components/Comments';
 
 interface Video {
@@ -17,6 +17,12 @@ interface Video {
     username: string;
     avatar_url: string | null;
   };
+  video_p_speeches: {
+    p_speeches: {
+      id: string;
+      content: string;
+    };
+  }[];
 }
 
 const VideoDetails = () => {
@@ -43,6 +49,12 @@ const VideoDetails = () => {
           users (
             username,
             avatar_url
+          ),
+          video_p_speeches (
+            p_speeches (
+              id,
+              content
+            )
           )
         `)
         .eq('id', id)
@@ -190,6 +202,23 @@ const VideoDetails = () => {
             </div>
 
             <div className="mt-4 bg-slate-800 rounded-lg p-4">
+              {video.video_p_speeches && video.video_p_speeches.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-4 pb-4 border-b border-slate-700">
+                  <div className="flex items-center text-orange-500 mr-2">
+                    <Tag className="h-4 w-4 mr-1" />
+                    <span className="text-sm font-medium">p言p语:</span>
+                  </div>
+                  {video.video_p_speeches.map((item, index) => (
+                    <span 
+                      key={index}
+                      className="px-2 py-1 bg-slate-700 text-orange-400 rounded-full text-xs font-medium border border-slate-600"
+                    >
+                      {item.p_speeches?.content}
+                    </span>
+                  ))}
+                </div>
+              )}
+
               <div className="flex items-center space-x-4 text-sm text-gray-400 mb-2">
                 <span className="flex items-center">
                   <Eye className="h-4 w-4 mr-1" />
