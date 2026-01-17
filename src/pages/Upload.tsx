@@ -43,7 +43,6 @@ const Upload = () => {
   // p言p语 state
   const [speeches, setSpeeches] = useState<PSpeech[]>([]);
   const [selectedSpeeches, setSelectedSpeeches] = useState<string[]>([]);
-  const [newSpeech, setNewSpeech] = useState('');
   const [addingSpeech, setAddingSpeech] = useState(false);
 
   useEffect(() => {
@@ -56,39 +55,6 @@ const Upload = () => {
   const fetchSpeeches = async () => {
     const { data } = await supabase.from('p_speeches').select('*').order('created_at', { ascending: false });
     if (data) setSpeeches(data);
-  };
-
-  const handleAddSpeech = async () => {
-    if (!newSpeech.trim()) return;
-    setAddingSpeech(true);
-    try {
-      // Check if already exists
-      const existing = speeches.find(s => s.content === newSpeech.trim());
-      if (existing) {
-        if (!selectedSpeeches.includes(existing.id)) {
-          setSelectedSpeeches([...selectedSpeeches, existing.id]);
-        }
-        setNewSpeech('');
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from('p_speeches')
-        .insert({ content: newSpeech.trim() })
-        .select()
-        .single();
-      
-      if (error) throw error;
-      if (data) {
-        setSpeeches([data, ...speeches]);
-        setSelectedSpeeches([...selectedSpeeches, data.id]);
-        setNewSpeech('');
-      }
-    } catch (err) {
-      console.error('Error adding speech:', err);
-    } finally {
-      setAddingSpeech(false);
-    }
   };
 
   const toggleSpeech = (id: string) => {
@@ -379,6 +345,9 @@ const Upload = () => {
                   p言p语 (语音标签)
                 </label>
                 <div className="flex flex-wrap gap-2 mb-3">
+                  {speeches.length === 0 && (
+                    <p className="text-gray-500 text-sm">暂无p言p语，请先去“p言p语”栏目添加</p>
+                  )}
                   {speeches.map((speech) => (
                     <button
                       key={speech.id}
@@ -393,29 +362,6 @@ const Upload = () => {
                       {speech.content}
                     </button>
                   ))}
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={newSpeech}
-                    onChange={(e) => setNewSpeech(e.target.value)}
-                    placeholder="添加新的p言p语..."
-                    className="flex-1 px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleAddSpeech();
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddSpeech}
-                    disabled={!newSpeech.trim() || addingSpeech}
-                    className="px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-white hover:bg-slate-600 disabled:opacity-50"
-                  >
-                    <Plus className="h-5 w-5" />
-                  </button>
                 </div>
               </div>
 

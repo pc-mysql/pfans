@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { Plus, Tag, MessageSquare } from 'lucide-react';
+import { Plus, Tag, MessageSquare, Trash2 } from 'lucide-react';
 
 interface PSpeech {
   id: string;
   content: string;
   created_at: string;
   usage_count?: number; // Optional, needs to be calculated
+  user_id?: string;
 }
 
 const PSpeeches = () => {
@@ -88,6 +89,25 @@ const PSpeeches = () => {
     }
   };
 
+  const handleDeleteSpeech = async (id: string) => {
+    if (!user) return;
+    if (!window.confirm('确定要删除这个p言p语吗？删除后所有关联视频的这个标签也会消失。')) return;
+
+    try {
+      const { error } = await supabase
+        .from('p_speeches')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+
+      setSpeeches(speeches.filter(s => s.id !== id));
+    } catch (err: any) {
+      console.error('Error deleting speech:', err);
+      alert('删除失败: ' + err.message);
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex justify-between items-center mb-8">
@@ -133,8 +153,17 @@ const PSpeeches = () => {
           {speeches.map((speech) => (
             <div 
               key={speech.id}
-              className="bg-slate-800 rounded-lg p-6 hover:bg-slate-750 border border-slate-700 hover:border-orange-500/50 transition-all group"
+              className="bg-slate-800 rounded-lg p-6 hover:bg-slate-750 border border-slate-700 hover:border-orange-500/50 transition-all group relative"
             >
+              {user && (
+                <button
+                  onClick={() => handleDeleteSpeech(speech.id)}
+                  className="absolute top-2 right-2 p-1 text-gray-500 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="删除"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
               <div className="flex items-start justify-between mb-4">
                 <Tag className="h-6 w-6 text-orange-500 opacity-75" />
                 <span className="text-xs text-gray-500 bg-slate-900 px-2 py-1 rounded-full">
