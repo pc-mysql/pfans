@@ -26,6 +26,13 @@ const COMMON_TAGS = [
   '沟通不畅', '心态爆炸', '经济崩盘', '时机不对', '配合脱节'
 ];
 
+interface MatchRound {
+  id: string;
+  round_score: string;
+  description: string;
+  tags: string[];
+}
+
 interface MatchReview {
   id: string;
   match_date: string;
@@ -37,6 +44,7 @@ interface MatchReview {
   rank_score_change: number;
   tags: string[];
   notes: string;
+  match_rounds?: MatchRound[];
 }
 
 const MatchReview = () => {
@@ -45,6 +53,15 @@ const MatchReview = () => {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
+  
+  // Round Form State
+  const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
+  const [roundForm, setRoundForm] = useState({
+    round_score: '',
+    description: '',
+    newTag: '',
+    tags: [] as string[]
+  });
 
   // Form State
   const [formData, setFormData] = useState({
@@ -70,7 +87,15 @@ const MatchReview = () => {
     try {
       const { data, error } = await supabase
         .from('match_reviews')
-        .select('*')
+        .select(`
+          *,
+          match_rounds (
+            id,
+            round_score,
+            description,
+            tags
+          )
+        `)
         .eq('user_id', user?.id)
         .eq('match_date', selectedDate)
         .order('created_at', { ascending: false });
@@ -81,6 +106,55 @@ const MatchReview = () => {
       console.error('Error fetching reviews:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAddRound = async (matchId: string) => {
+    if (!roundForm.round_score.trim()) return;
+
+    try {
+      const { error } = await supabase.from('match_rounds').insert({
+        match_review_id: matchId,
+        round_score: roundForm.round_score,
+        description: roundForm.description,
+        tags: roundForm.tags
+      });
+
+      if (error) throw error;
+
+      // Refresh
+      fetchReviews();
+      setRoundForm({
+        round_score: '',
+        description: '',
+        newTag: '',
+        tags: []
+      });
+      setSelectedMatchId(null);
+    } catch (error) {
+      console.error('Error adding round:', error);
+      alert('添加回合记录失败');
+    }
+  };
+
+  const toggleRoundTag = (tag: string) => {
+    if (roundForm.tags.includes(tag)) {
+      setRoundForm({ ...roundForm, tags: roundForm.tags.filter(t => t !== tag) });
+    } else {
+      setRoundForm({ ...roundForm, tags: [...roundForm.tags, tag] });
+    }
+  };
+
+  const handleAddRoundCustomTag = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && roundForm.newTag.trim()) {
+      e.preventDefault();
+      if (!roundForm.tags.includes(roundForm.newTag.trim())) {
+        setRoundForm({ 
+          ...roundForm, 
+          tags: [...roundForm.tags, roundForm.newTag.trim()],
+          newTag: ''
+        });
+      }
     }
   };
 
@@ -371,10 +445,117 @@ const MatchReview = () => {
               )}
 
               {review.notes && (
-                <div className="bg-slate-900/50 rounded p-3 text-gray-300 text-sm whitespace-pre-wrap">
+                <div className="bg-slate-900/50 rounded p-3 text-gray-300 text-sm whitespace-pre-wrap mb-4">
                   {review.notes}
                 </div>
               )}
+
+              {/* Rounds Section */}
+              <div className="mt-4 border-t border-slate-700 pt-4">
+                <div className="flex justify-between items-center mb-3">
+                  <h3 className="text-sm font-bold text-gray-300">回合记录</h3>
+                  <button 
+                    onClick={() => setSelectedMatchId(selectedMatchId === review.id ? null : review.id)}
+                    className="text-orange-500 hover:text-orange-400 text-sm flex items-center"
+                  >
+                    <Plus className="h-4 w-4 mr-1" />
+                    添加回合
+                  </button>
+                </div>
+
+                {/* Add Round Form */}
+                {selectedMatchId === review.id && (
+                  <div className="bg-slate-900 rounded p-4 mb-4 animate-fade-in">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
+                      <div>
+                        <label className="block text-xs text-gray-500 mb-1">比分 (如 5-8)</label>
+                        <input
+                          type="text"
+                          value={roundForm.round_score}
+                          onChange={(e) => setRoundForm({ ...roundForm, round_score: e.target.value })}
+                          className="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-sm"
+                          placeholder="5-8"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-gray-500 mb-1">描述</label>
+                        <input
+                          type="text"
+                          value={roundForm.description}
+                          onChange={(e) => setRoundForm({ ...roundForm, description: e.target.value })}
+                          className="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-sm"
+                          placeholder="这一分发生了什么..."
+                        />
+                      </div>
+                    </div>
+                    
+                    <div className="mb-3">
+                      <label className="block text-xs text-gray-500 mb-1">标记</label>
+                      <div className="flex flex-wrap gap-2 mb-2">
+                        {COMMON_TAGS.slice(0, 5).map(tag => (
+                          <button
+                            key={tag}
+                            onClick={() => toggleRoundTag(tag)}
+                            className={`px-2 py-0.5 rounded text-xs border ${
+                              roundForm.tags.includes(tag)
+                                ? 'bg-orange-600 border-orange-600 text-white'
+                                : 'bg-slate-800 border-slate-700 text-gray-400'
+                            }`}
+                          >
+                            {tag}
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        type="text"
+                        value={roundForm.newTag}
+                        onChange={(e) => setRoundForm({ ...roundForm, newTag: e.target.value })}
+                        onKeyDown={handleAddRoundCustomTag}
+                        placeholder="添加标签..."
+                        className="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-xs"
+                      />
+                    </div>
+
+                    <div className="flex justify-end gap-2">
+                      <button
+                        onClick={() => setSelectedMatchId(null)}
+                        className="px-3 py-1 text-xs text-gray-400 hover:text-white"
+                      >
+                        取消
+                      </button>
+                      <button
+                        onClick={() => handleAddRound(review.id)}
+                        className="px-3 py-1 bg-orange-600 text-white rounded text-xs hover:bg-orange-700"
+                      >
+                        保存回合
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Rounds List */}
+                {review.match_rounds && review.match_rounds.length > 0 ? (
+                  <div className="space-y-2">
+                    {review.match_rounds.map(round => (
+                      <div key={round.id} className="bg-slate-900/30 rounded p-2 flex items-start justify-between">
+                        <div>
+                          <span className="text-orange-500 font-bold mr-2">{round.round_score}</span>
+                          <span className="text-gray-300 text-sm">{round.description}</span>
+                        </div>
+                        <div className="flex gap-1">
+                          {round.tags && round.tags.map(tag => (
+                            <span key={tag} className="px-1.5 py-0.5 bg-slate-800 text-gray-400 rounded text-xs border border-slate-700">
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-gray-500 italic">暂无回合记录</p>
+                )}
+              </div>
             </div>
           ))
         )}
