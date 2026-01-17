@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { Loader2, Play } from 'lucide-react';
+import { Loader2, Play, Trophy, Users } from 'lucide-react';
 
 interface Video {
   id: string;
@@ -15,18 +15,36 @@ interface Video {
   };
 }
 
+interface MatchReview {
+  id: string;
+  user_id: string;
+  match_date: string;
+  map_name: string;
+  game_mode: string;
+  agent_played: string;
+  result: 'Win' | 'Loss' | 'Draw';
+  kda: string;
+  rank_score_change: number;
+  users?: {
+    username: string;
+    avatar_url: string | null;
+  };
+}
+
 const Home = () => {
   const { category } = useParams();
   const [videos, setVideos] = useState<Video[]>([]);
+  const [reviews, setReviews] = useState<MatchReview[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchVideos();
+    fetchData();
   }, [category]);
 
-  const fetchVideos = async () => {
+  const fetchData = async () => {
     setLoading(true);
     try {
+      // Fetch videos
       let query = supabase
         .from('videos')
         .select(`
@@ -46,12 +64,30 @@ const Home = () => {
         query = query.eq('category', category);
       }
 
-      const { data, error } = await query;
+      const { data: videosData, error: videosError } = await query;
+      if (videosError) throw videosError;
+      setVideos((videosData as any) || []);
 
-      if (error) throw error;
-      setVideos((data as any) || []);
+      // Fetch today's match reviews
+      if (!category) {
+        const today = new Date().toISOString().split('T')[0];
+        const { data: reviewsData, error: reviewsError } = await supabase
+          .from('match_reviews')
+          .select(`
+            *,
+            users (
+              username,
+              avatar_url
+            )
+          `)
+          .eq('match_date', today)
+          .order('created_at', { ascending: false });
+
+        if (reviewsError) throw reviewsError;
+        setReviews((reviewsData as any) || []);
+      }
     } catch (error) {
-      console.error('Error fetching videos:', error);
+      console.error('Error fetching data:', error);
     } finally {
       setLoading(false);
     }
@@ -84,6 +120,55 @@ const Home = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {/* Today's Match Reviews */}
+      {!category && reviews.length > 0 && (
+        <div className="mb-12">
+          <div className="flex items-center mb-6">
+            <Trophy className="h-6 w-6 text-yellow-500 mr-2" />
+            <h2 className="text-2xl font-bold text-white">今日对局复盘</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {reviews.map((review) => (
+              <div key={review.id} className="bg-slate-800 rounded-lg p-4 border border-slate-700 shadow-lg hover:border-orange-500/50 transition-all">
+                <div className="flex justify-between items-start mb-4">
+                  <div className="flex items-center space-x-3">
+                    <div className="flex-shrink-0">
+                      <div className="h-10 w-10 rounded-full bg-slate-600 flex items-center justify-center text-white font-bold overflow-hidden border-2 border-slate-600">
+                        {review.users?.avatar_url ? (
+                          <img src={review.users.avatar_url} alt={review.users.username} className="h-full w-full object-cover" />
+                        ) : (
+                          review.users?.username?.[0]?.toUpperCase() || 'U'
+                        )}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex items-center">
+                        <span className="text-sm font-bold text-white mr-2">
+                          {review.users?.username || 'Unknown User'}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded text-xs font-bold ${
+                          review.result === 'Win' ? 'bg-green-900/50 text-green-400' : 
+                          review.result === 'Loss' ? 'bg-red-900/50 text-red-400' : 'bg-gray-700 text-gray-300'
+                        }`}>
+                          {review.result === 'Win' ? '胜利' : review.result === 'Loss' ? '失败' : '平局'}
+                        </span>
+                      </div>
+                      <div className="text-gray-400 text-xs mt-1">{review.map_name} • {review.game_mode} • {review.agent_played}</div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-white font-mono font-bold">{review.kda}</div>
+                    <div className={`text-xs font-medium ${review.rank_score_change > 0 ? 'text-green-400' : 'text-red-400'}`}>
+                      {review.rank_score_change > 0 ? '+' : ''}{review.rank_score_change} 分
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <h1 className="text-3xl font-bold text-white mb-6">
         {category ? 
           category === 'competitive' ? '排位赛' :
