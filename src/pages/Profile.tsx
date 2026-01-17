@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { Loader2, Play, Trash2, Calendar } from 'lucide-react';
+import AvatarUpload from '../components/AvatarUpload';
 
 interface UserProfile {
   id: string;
@@ -46,6 +47,22 @@ const Profile = () => {
       setProfile(data);
     } catch (error) {
       console.error('Error fetching profile:', error);
+    }
+  };
+
+  const updateAvatar = async (event: React.ChangeEvent<HTMLInputElement>, url: string) => {
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({ avatar_url: url })
+        .eq('id', userId);
+
+      if (error) throw error;
+      
+      setProfile(prev => prev ? { ...prev, avatar_url: url } : null);
+    } catch (error) {
+      console.error('Error updating avatar:', error);
+      alert('更新头像失败');
     }
   };
 
@@ -121,11 +138,22 @@ const Profile = () => {
       {/* Profile Header */}
       <div className="bg-slate-800 rounded-lg p-8 mb-8 shadow-lg">
         <div className="flex flex-col md:flex-row items-center">
-          <div className="h-32 w-32 rounded-full bg-slate-600 flex items-center justify-center text-white font-bold text-4xl overflow-hidden border-4 border-slate-700">
-            {profile.avatar_url ? (
-              <img src={profile.avatar_url} alt={profile.username} className="h-full w-full object-cover" />
+          <div className="relative">
+            {currentUser && currentUser.id === userId ? (
+              <AvatarUpload
+                url={profile.avatar_url}
+                size={128}
+                onUpload={updateAvatar}
+                userId={userId || ''}
+              />
             ) : (
-              profile.username[0]?.toUpperCase() || 'U'
+              <div className="h-32 w-32 rounded-full bg-slate-600 flex items-center justify-center text-white font-bold text-4xl overflow-hidden border-4 border-slate-700">
+                {profile.avatar_url ? (
+                  <img src={profile.avatar_url} alt={profile.username} className="h-full w-full object-cover" />
+                ) : (
+                  profile.username[0]?.toUpperCase() || 'U'
+                )}
+              </div>
             )}
           </div>
           <div className="mt-4 md:mt-0 md:ml-8 text-center md:text-left">
