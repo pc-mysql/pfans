@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Search, Upload, User, LogOut, Image as ImageIcon, Radio } from 'lucide-react';
+import { Search, Upload, User, LogOut, Image as ImageIcon, Radio, ShieldAlert } from 'lucide-react';
 
 const Navbar = () => {
   const { user, signOut } = useAuth();
@@ -11,6 +11,8 @@ const Navbar = () => {
     await signOut();
     navigate('/login');
   };
+
+  const isAdmin = user?.email === 'admin@pfans.com';
 
   return (
     <nav className="bg-slate-900 border-b border-slate-800 text-white">
@@ -72,6 +74,15 @@ const Navbar = () => {
                   >
                     <Upload className="h-6 w-6" />
                   </Link>
+                  {isAdmin && (
+                    <Link
+                      to="/admin"
+                      className="ml-3 p-1 rounded-full text-red-500 hover:text-red-400 focus:outline-none"
+                      title="管理员"
+                    >
+                      <ShieldAlert className="h-6 w-6" />
+                    </Link>
+                  )}
                   <Link
                     to={`/profile/${user.id}`}
                     className="ml-3 p-1 rounded-full text-gray-400 hover:text-white focus:outline-none"

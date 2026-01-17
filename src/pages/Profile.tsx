@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { Loader2, Play, Trash2, Calendar } from 'lucide-react';
+import { Loader2, Play, Trash2, Calendar, Edit2, Save, X } from 'lucide-react';
 import AvatarUpload from '../components/AvatarUpload';
 
 interface UserProfile {
@@ -27,6 +27,11 @@ const Profile = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [videos, setVideos] = useState<Video[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Edit state
+  const [editing, setEditing] = useState(false);
+  const [newUsername, setNewUsername] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (userId) {
@@ -45,8 +50,30 @@ const Profile = () => {
 
       if (error) throw error;
       setProfile(data);
+      setNewUsername(data.username || '');
     } catch (error) {
       console.error('Error fetching profile:', error);
+    }
+  };
+
+  const handleUpdateProfile = async () => {
+    if (!profile || !newUsername.trim()) return;
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({ username: newUsername.trim() })
+        .eq('id', profile.id);
+
+      if (error) throw error;
+
+      setProfile({ ...profile, username: newUsername.trim() });
+      setEditing(false);
+    } catch (error: any) {
+      console.error('Error updating profile:', error);
+      alert('更新失败: ' + error.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -156,8 +183,50 @@ const Profile = () => {
               </div>
             )}
           </div>
-          <div className="mt-4 md:mt-0 md:ml-8 text-center md:text-left">
-            <h1 className="text-3xl font-bold text-white">{profile.username}</h1>
+          <div className="mt-4 md:mt-0 md:ml-8 text-center md:text-left flex-1">
+            <div className="flex items-center justify-center md:justify-start mb-2">
+              {editing ? (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={newUsername}
+                    onChange={(e) => setNewUsername(e.target.value)}
+                    className="bg-slate-700 border border-slate-600 rounded px-3 py-1 text-white text-xl font-bold focus:outline-none focus:border-orange-500"
+                  />
+                  <button
+                    onClick={handleUpdateProfile}
+                    disabled={saving}
+                    className="p-1 bg-green-600 text-white rounded hover:bg-green-700"
+                  >
+                    <Save className="h-5 w-5" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      setEditing(false);
+                      setNewUsername(profile.username);
+                    }}
+                    className="p-1 bg-red-600 text-white rounded hover:bg-red-700"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-4">
+                  <h1 className="text-3xl font-bold text-white">{profile.username}</h1>
+                  {currentUser && currentUser.id === userId && (
+                    <button
+                      onClick={() => setEditing(true)}
+                      className="text-gray-400 hover:text-white transition-colors"
+                    >
+                      <Edit2 className="h-5 w-5" />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            {currentUser && currentUser.id === userId && (
+              <p className="text-gray-400 text-sm mb-2">{profile.email}</p>
+            )}
             <p className="text-gray-400 mt-2 flex items-center justify-center md:justify-start">
               <Calendar className="h-4 w-4 mr-2" />
               加入于 {new Date(profile.created_at).toLocaleDateString()}
