@@ -70,6 +70,7 @@ const MatchReview = () => {
   
   // Round Form State
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
+  const [editingRoundId, setEditingRoundId] = useState<string | null>(null);
   const [roundForm, setRoundForm] = useState({
     my_score: '',
     enemy_score: '',
@@ -228,16 +229,33 @@ const MatchReview = () => {
     }
 
     try {
-      const { error } = await supabase.from('match_rounds').insert({
-        match_review_id: matchId,
-        round_score,
-        description: roundForm.description,
-        tags: roundForm.tags,
-        video_id: roundForm.video_id || null,
-        video_timestamp
-      });
+      if (editingRoundId) {
+        // Update existing round
+        const { error } = await supabase
+          .from('match_rounds')
+          .update({
+            round_score,
+            description: roundForm.description,
+            tags: roundForm.tags,
+            video_id: roundForm.video_id || null,
+            video_timestamp
+          })
+          .eq('id', editingRoundId);
 
-      if (error) throw error;
+        if (error) throw error;
+      } else {
+        // Insert new round
+        const { error } = await supabase.from('match_rounds').insert({
+          match_review_id: matchId,
+          round_score,
+          description: roundForm.description,
+          tags: roundForm.tags,
+          video_id: roundForm.video_id || null,
+          video_timestamp
+        });
+
+        if (error) throw error;
+      }
 
       // Refresh
       fetchReviews();
@@ -251,10 +269,35 @@ const MatchReview = () => {
         timestamp_str: ''
       });
       setSelectedMatchId(null);
+      setEditingRoundId(null);
     } catch (error) {
-      console.error('Error adding round:', error);
-      alert('添加回合记录失败');
+      console.error('Error saving round:', error);
+      alert('保存回合记录失败');
     }
+  };
+
+  const handleEditRound = (round: MatchRound, matchId: string) => {
+    const [my_score, enemy_score] = round.round_score.split('-');
+    
+    // Format timestamp
+    let timestamp_str = '';
+    if (round.video_timestamp) {
+      const minutes = Math.floor(round.video_timestamp / 60);
+      const seconds = round.video_timestamp % 60;
+      timestamp_str = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    setRoundForm({
+      my_score: my_score || '',
+      enemy_score: enemy_score || '',
+      description: round.description,
+      newTag: '',
+      tags: round.tags || [],
+      video_id: round.video_id || '',
+      timestamp_str
+    });
+    setEditingRoundId(round.id);
+    setSelectedMatchId(matchId);
   };
 
   const toggleRoundTag = (tag: string) => {
@@ -651,7 +694,33 @@ const MatchReview = () => {
                 <div className="flex justify-between items-center mb-3">
                   <h3 className="text-sm font-bold text-gray-300">回合记录</h3>
                   <button 
-                    onClick={() => setSelectedMatchId(selectedMatchId === review.id ? null : review.id)}
+                    onClick={() => {
+                      if (selectedMatchId === review.id) {
+                        setSelectedMatchId(null);
+                        setEditingRoundId(null);
+                        setRoundForm({
+                          my_score: '',
+                          enemy_score: '',
+                          description: '',
+                          newTag: '',
+                          tags: [],
+                          video_id: '',
+                          timestamp_str: ''
+                        });
+                      } else {
+                        setSelectedMatchId(review.id);
+                        setEditingRoundId(null);
+                        setRoundForm({
+                          my_score: '',
+                          enemy_score: '',
+                          description: '',
+                          newTag: '',
+                          tags: [],
+                          video_id: '',
+                          timestamp_str: ''
+                        });
+                      }
+                    }}
                     className="text-orange-500 hover:text-orange-400 text-sm flex items-center"
                   >
                     <Plus className="h-4 w-4 mr-1" />
@@ -753,7 +822,19 @@ const MatchReview = () => {
 
                     <div className="flex justify-end gap-2">
                       <button
-                        onClick={() => setSelectedMatchId(null)}
+                        onClick={() => {
+                          setSelectedMatchId(null);
+                          setEditingRoundId(null);
+                          setRoundForm({
+                            my_score: '',
+                            enemy_score: '',
+                            description: '',
+                            newTag: '',
+                            tags: [],
+                            video_id: '',
+                            timestamp_str: ''
+                          });
+                        }}
                         className="px-3 py-1 text-xs text-gray-400 hover:text-white"
                       >
                         取消
@@ -762,7 +843,7 @@ const MatchReview = () => {
                         onClick={() => handleAddRound(review.id)}
                         className="px-3 py-1 bg-orange-600 text-white rounded text-xs hover:bg-orange-700"
                       >
-                        保存回合
+                        {editingRoundId ? '更新回合' : '保存回合'}
                       </button>
                     </div>
                   </div>
@@ -799,8 +880,15 @@ const MatchReview = () => {
                             </span>
                           ))}
                           <button
+                            onClick={() => handleEditRound(round, review.id)}
+                            className="ml-2 text-gray-500 hover:text-blue-500 transition-colors"
+                            title="编辑回合"
+                          >
+                            <Edit2 className="h-3 w-3" />
+                          </button>
+                          <button
                             onClick={() => handleDeleteRound(round.id, review.id)}
-                            className="ml-2 text-gray-500 hover:text-red-500 transition-colors"
+                            className="ml-1 text-gray-500 hover:text-red-500 transition-colors"
                             title="删除回合"
                           >
                             <Trash2 className="h-3 w-3" />
