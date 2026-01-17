@@ -48,6 +48,7 @@ interface UserVideo {
 
 interface MatchReview {
   id: string;
+  user_id: string;
   match_date: string;
   map_name: string;
   game_mode: string;
@@ -58,6 +59,10 @@ interface MatchReview {
   tags: string[];
   notes: string;
   match_rounds?: MatchRound[];
+  users?: {
+    username: string;
+    avatar_url: string | null;
+  };
 }
 
 const MatchReview = () => {
@@ -97,9 +102,12 @@ const MatchReview = () => {
   // Edit State
   const [editingId, setEditingId] = useState<string | null>(null);
 
+  // Admin check
+  const isAdmin = user?.email === 'admin@pfans.com' || user?.user_metadata?.username === 'pc';
+
   useEffect(() => {
+    fetchReviews();
     if (user) {
-      fetchReviews();
       fetchUserVideos();
     }
   }, [user, selectedDate]);
@@ -126,6 +134,10 @@ const MatchReview = () => {
         .from('match_reviews')
         .select(`
           *,
+          users (
+            username,
+            avatar_url
+          ),
           match_rounds (
             id,
             round_score,
@@ -139,7 +151,6 @@ const MatchReview = () => {
             )
           )
         `)
-        .eq('user_id', user?.id)
         .eq('match_date', selectedDate)
         .order('created_at', { ascending: false });
 
@@ -443,7 +454,7 @@ const MatchReview = () => {
       </div>
 
       {/* Add Review Button */}
-      {!showForm && (
+      {user && !showForm && (
         <button
           onClick={() => {
             setEditingId(null);
@@ -638,34 +649,51 @@ const MatchReview = () => {
             <div key={review.id} className="bg-slate-800 rounded-lg p-6 shadow-lg border-l-4 border-l-orange-500 hover:bg-slate-750 transition-colors">
               <div className="flex justify-between items-start mb-4">
                 <div className="flex items-center space-x-4">
-                  <span className={`px-3 py-1 rounded-md text-sm font-bold ${
-                    review.result === 'Win' ? 'bg-green-900/50 text-green-400' : 
-                    review.result === 'Loss' ? 'bg-red-900/50 text-red-400' : 'bg-gray-700 text-gray-300'
-                  }`}>
-                    {review.result === 'Win' ? '胜利' : review.result === 'Loss' ? '失败' : '平局'}
-                  </span>
-                  <div className="flex flex-col">
-                    <span className="text-white font-bold text-lg">{review.map_name}</span>
-                    <span className="text-gray-400 text-xs">{review.game_mode} • {review.agent_played}</span>
+                  <div className="flex-shrink-0">
+                    <Link to={`/profile/${review.user_id}`}>
+                      <div className="h-10 w-10 rounded-full bg-slate-600 flex items-center justify-center text-white font-bold overflow-hidden border-2 border-slate-600 hover:border-orange-500 transition-colors">
+                        {review.users?.avatar_url ? (
+                          <img src={review.users.avatar_url} alt={review.users.username} className="h-full w-full object-cover" />
+                        ) : (
+                          review.users?.username?.[0]?.toUpperCase() || 'U'
+                        )}
+                      </div>
+                    </Link>
+                  </div>
+                  <div>
+                    <div className="flex items-center">
+                      <Link to={`/profile/${review.user_id}`} className="text-sm font-bold text-white hover:text-orange-500 mr-2">
+                        {review.users?.username || 'Unknown User'}
+                      </Link>
+                      <span className={`px-2 py-0.5 rounded text-xs font-bold ${
+                        review.result === 'Win' ? 'bg-green-900/50 text-green-400' : 
+                        review.result === 'Loss' ? 'bg-red-900/50 text-red-400' : 'bg-gray-700 text-gray-300'
+                      }`}>
+                        {review.result === 'Win' ? '胜利' : review.result === 'Loss' ? '失败' : '平局'}
+                      </span>
+                    </div>
+                    <div className="text-gray-400 text-xs mt-1">{review.map_name} • {review.game_mode} • {review.agent_played}</div>
                   </div>
                 </div>
                 <div className="text-right flex flex-col items-end">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <button
-                      onClick={() => handleEditReview(review)}
-                      className="text-gray-400 hover:text-blue-400 transition-colors p-1"
-                      title="编辑"
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteReview(review.id)}
-                      className="text-gray-400 hover:text-red-500 transition-colors p-1"
-                      title="删除"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
+                  {(isAdmin || (user && user.id === review.user_id)) && (
+                    <div className="flex items-center space-x-2 mb-2">
+                      <button
+                        onClick={() => handleEditReview(review)}
+                        className="text-gray-400 hover:text-blue-400 transition-colors p-1"
+                        title="编辑"
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteReview(review.id)}
+                        className="text-gray-400 hover:text-red-500 transition-colors p-1"
+                        title="删除"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
                   <div className="text-white font-mono">{review.kda}</div>
                   <div className={`text-sm font-medium ${review.rank_score_change > 0 ? 'text-green-400' : 'text-red-400'}`}>
                     {review.rank_score_change > 0 ? '+' : ''}{review.rank_score_change} RR
@@ -693,39 +721,41 @@ const MatchReview = () => {
               <div className="mt-4 border-t border-slate-700 pt-4">
                 <div className="flex justify-between items-center mb-3">
                   <h3 className="text-sm font-bold text-gray-300">回合记录</h3>
-                  <button 
-                    onClick={() => {
-                      if (selectedMatchId === review.id) {
-                        setSelectedMatchId(null);
-                        setEditingRoundId(null);
-                        setRoundForm({
-                          my_score: '',
-                          enemy_score: '',
-                          description: '',
-                          newTag: '',
-                          tags: [],
-                          video_id: '',
-                          timestamp_str: ''
-                        });
-                      } else {
-                        setSelectedMatchId(review.id);
-                        setEditingRoundId(null);
-                        setRoundForm({
-                          my_score: '',
-                          enemy_score: '',
-                          description: '',
-                          newTag: '',
-                          tags: [],
-                          video_id: '',
-                          timestamp_str: ''
-                        });
-                      }
-                    }}
-                    className="text-orange-500 hover:text-orange-400 text-sm flex items-center"
-                  >
-                    <Plus className="h-4 w-4 mr-1" />
-                    添加回合
-                  </button>
+                  {(isAdmin || (user && user.id === review.user_id)) && (
+                    <button 
+                      onClick={() => {
+                        if (selectedMatchId === review.id) {
+                          setSelectedMatchId(null);
+                          setEditingRoundId(null);
+                          setRoundForm({
+                            my_score: '',
+                            enemy_score: '',
+                            description: '',
+                            newTag: '',
+                            tags: [],
+                            video_id: '',
+                            timestamp_str: ''
+                          });
+                        } else {
+                          setSelectedMatchId(review.id);
+                          setEditingRoundId(null);
+                          setRoundForm({
+                            my_score: '',
+                            enemy_score: '',
+                            description: '',
+                            newTag: '',
+                            tags: [],
+                            video_id: '',
+                            timestamp_str: ''
+                          });
+                        }
+                      }}
+                      className="text-orange-500 hover:text-orange-400 text-sm flex items-center"
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      添加回合
+                    </button>
+                  )}
                 </div>
 
                 {/* Add Round Form */}
@@ -879,20 +909,24 @@ const MatchReview = () => {
                               {tag}
                             </span>
                           ))}
-                          <button
-                            onClick={() => handleEditRound(round, review.id)}
-                            className="ml-2 text-gray-500 hover:text-blue-500 transition-colors"
-                            title="编辑回合"
-                          >
-                            <Edit2 className="h-3 w-3" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteRound(round.id, review.id)}
-                            className="ml-1 text-gray-500 hover:text-red-500 transition-colors"
-                            title="删除回合"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
+                          {(isAdmin || (user && user.id === review.user_id)) && (
+                            <>
+                              <button
+                                onClick={() => handleEditRound(round, review.id)}
+                                className="ml-2 text-gray-500 hover:text-blue-500 transition-colors"
+                                title="编辑回合"
+                              >
+                                <Edit2 className="h-3 w-3" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteRound(round.id, review.id)}
+                                className="ml-1 text-gray-500 hover:text-red-500 transition-colors"
+                                title="删除回合"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </div>
                     ))}
