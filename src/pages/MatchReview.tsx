@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { Calendar, Plus, Save, Tag, X, ChevronDown, ChevronUp } from 'lucide-react';
+import { Calendar, Plus, Save, Tag, X, ChevronDown, ChevronUp, Edit2, Trash2 } from 'lucide-react';
 
 // Data Constants
 const MAPS = [
@@ -75,6 +75,9 @@ const MatchReview = () => {
     notes: '',
     newTag: ''
   });
+  
+  // Edit State
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -106,6 +109,66 @@ const MatchReview = () => {
       console.error('Error fetching reviews:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteReview = async (id: string) => {
+    if (!confirm('确定要删除这场对局记录吗？')) return;
+
+    try {
+      const { error } = await supabase
+        .from('match_reviews')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      setReviews(reviews.filter(r => r.id !== id));
+    } catch (error) {
+      console.error('Error deleting review:', error);
+      alert('删除失败');
+    }
+  };
+
+  const handleEditReview = (review: MatchReview) => {
+    setEditingId(review.id);
+    setFormData({
+      map_name: review.map_name,
+      game_mode: review.game_mode,
+      agent_played: review.agent_played,
+      result: review.result,
+      kda: review.kda,
+      rank_score_change: review.rank_score_change,
+      tags: review.tags || [],
+      notes: review.notes || '',
+      newTag: ''
+    });
+    setShowForm(true);
+  };
+
+  const handleDeleteRound = async (roundId: string, matchId: string) => {
+    if (!confirm('确定要删除这条回合记录吗？')) return;
+
+    try {
+      const { error } = await supabase
+        .from('match_rounds')
+        .delete()
+        .eq('id', roundId);
+
+      if (error) throw error;
+      
+      // Update local state
+      setReviews(reviews.map(r => {
+        if (r.id === matchId) {
+          return {
+            ...r,
+            match_rounds: r.match_rounds?.filter(round => round.id !== roundId)
+          };
+        }
+        return r;
+      }));
+    } catch (error) {
+      console.error('Error deleting round:', error);
+      alert('删除回合记录失败');
     }
   };
 
@@ -163,20 +226,40 @@ const MatchReview = () => {
     if (!user) return;
 
     try {
-      const { error } = await supabase.from('match_reviews').insert({
-        user_id: user.id,
-        match_date: selectedDate,
-        map_name: formData.map_name,
-        game_mode: formData.game_mode,
-        agent_played: formData.agent_played,
-        result: formData.result,
-        kda: formData.kda,
-        rank_score_change: formData.rank_score_change,
-        tags: formData.tags,
-        notes: formData.notes
-      });
+      if (editingId) {
+        // Update existing review
+        const { error } = await supabase
+          .from('match_reviews')
+          .update({
+            map_name: formData.map_name,
+            game_mode: formData.game_mode,
+            agent_played: formData.agent_played,
+            result: formData.result,
+            kda: formData.kda,
+            rank_score_change: formData.rank_score_change,
+            tags: formData.tags,
+            notes: formData.notes
+          })
+          .eq('id', editingId);
 
-      if (error) throw error;
+        if (error) throw error;
+      } else {
+        // Insert new review
+        const { error } = await supabase.from('match_reviews').insert({
+          user_id: user.id,
+          match_date: selectedDate,
+          map_name: formData.map_name,
+          game_mode: formData.game_mode,
+          agent_played: formData.agent_played,
+          result: formData.result,
+          kda: formData.kda,
+          rank_score_change: formData.rank_score_change,
+          tags: formData.tags,
+          notes: formData.notes
+        });
+
+        if (error) throw error;
+      }
 
       // Reset form and refresh list
       setFormData({
@@ -191,10 +274,11 @@ const MatchReview = () => {
         newTag: ''
       });
       setShowForm(false);
+      setEditingId(null);
       fetchReviews();
     } catch (error) {
-      console.error('Error adding review:', error);
-      alert('添加复盘失败');
+      console.error('Error saving review:', error);
+      alert('保存失败');
     }
   };
 
@@ -239,7 +323,21 @@ const MatchReview = () => {
       {/* Add Review Button */}
       {!showForm && (
         <button
-          onClick={() => setShowForm(true)}
+          onClick={() => {
+            setEditingId(null);
+            setFormData({
+              map_name: '亚海悬城 (Ascent)',
+              game_mode: '排位赛',
+              agent_played: '捷风 (Jett)',
+              result: 'Win',
+              kda: '',
+              rank_score_change: 0,
+              tags: [],
+              notes: '',
+              newTag: ''
+            });
+            setShowForm(true);
+          }}
           className="w-full bg-slate-800 hover:bg-slate-700 border-2 border-dashed border-slate-700 hover:border-orange-500 text-gray-400 hover:text-white rounded-lg p-6 flex flex-col items-center justify-center transition-all mb-8"
         >
           <Plus className="h-8 w-8 mb-2" />
@@ -251,9 +349,12 @@ const MatchReview = () => {
       {showForm && (
         <div className="bg-slate-800 rounded-lg p-6 mb-8 shadow-lg border border-slate-700 animate-fade-in">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-bold text-white">新对局记录</h2>
+            <h2 className="text-xl font-bold text-white">{editingId ? '编辑对局记录' : '新对局记录'}</h2>
             <button 
-              onClick={() => setShowForm(false)}
+              onClick={() => {
+                setShowForm(false);
+                setEditingId(null);
+              }}
               className="text-gray-400 hover:text-white"
             >
               <X className="h-6 w-6" />
@@ -426,7 +527,23 @@ const MatchReview = () => {
                     <span className="text-gray-400 text-xs">{review.game_mode} • {review.agent_played}</span>
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="text-right flex flex-col items-end">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <button
+                      onClick={() => handleEditReview(review)}
+                      className="text-gray-400 hover:text-blue-400 transition-colors p-1"
+                      title="编辑"
+                    >
+                      <Edit2 className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteReview(review.id)}
+                      className="text-gray-400 hover:text-red-500 transition-colors p-1"
+                      title="删除"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                   <div className="text-white font-mono">{review.kda}</div>
                   <div className={`text-sm font-medium ${review.rank_score_change > 0 ? 'text-green-400' : 'text-red-400'}`}>
                     {review.rank_score_change > 0 ? '+' : ''}{review.rank_score_change} RR
@@ -542,12 +659,19 @@ const MatchReview = () => {
                           <span className="text-orange-500 font-bold mr-2">{round.round_score}</span>
                           <span className="text-gray-300 text-sm">{round.description}</span>
                         </div>
-                        <div className="flex gap-1">
+                        <div className="flex gap-1 items-center">
                           {round.tags && round.tags.map(tag => (
                             <span key={tag} className="px-1.5 py-0.5 bg-slate-800 text-gray-400 rounded text-xs border border-slate-700">
                               {tag}
                             </span>
                           ))}
+                          <button
+                            onClick={() => handleDeleteRound(round.id, review.id)}
+                            className="ml-2 text-gray-500 hover:text-red-500 transition-colors"
+                            title="删除回合"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
                         </div>
                       </div>
                     ))}
