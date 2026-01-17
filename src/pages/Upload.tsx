@@ -22,6 +22,24 @@ const Upload = () => {
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   
+  // Tags state
+  const [tags, setTags] = useState<string[]>([]);
+  const [newTag, setNewTag] = useState('');
+
+  const handleAddTag = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && newTag.trim()) {
+      e.preventDefault();
+      if (!tags.includes(newTag.trim())) {
+        setTags([...tags, newTag.trim()]);
+      }
+      setNewTag('');
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    setTags(tags.filter(tag => tag !== tagToRemove));
+  };
+
   // p言p语 state
   const [speeches, setSpeeches] = useState<PSpeech[]>([]);
   const [selectedSpeeches, setSelectedSpeeches] = useState<string[]>([]);
@@ -160,6 +178,48 @@ const Upload = () => {
 
       if (dbError) throw dbError;
 
+      // Insert tags
+      if (tags.length > 0 && videoData) {
+        for (const tagName of tags) {
+          // 1. Insert or get tag
+          const { data: tagData, error: tagError } = await supabase
+            .from('tags')
+            .select('id')
+            .eq('name', tagName)
+            .single();
+
+          let tagId = tagData?.id;
+
+          if (!tagId) {
+             const { data: newTagData, error: createTagError } = await supabase
+              .from('tags')
+              .insert({ name: tagName })
+              .select('id')
+              .single();
+            
+            if (createTagError && createTagError.code !== '23505') { // Ignore unique violation if parallel
+               console.error('Error creating tag:', createTagError);
+               continue;
+            }
+            // If failed due to race condition, fetch again
+            if (!newTagData) {
+               const { data: existingTag } = await supabase.from('tags').select('id').eq('name', tagName).single();
+               tagId = existingTag?.id;
+            } else {
+               tagId = newTagData.id;
+            }
+          }
+          
+          if (tagId) {
+             // 2. Link tag to video
+             await supabase.from('video_tags').insert({
+               video_id: videoData.id,
+               tag_id: tagId
+             });
+          }
+        }
+      }
+
       // Insert p_speeches
       if (selectedSpeeches.length > 0 && videoData) {
         const speechInserts = selectedSpeeches.map(speechId => ({
@@ -258,6 +318,42 @@ const Upload = () => {
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="描述一下这个精彩时刻..."
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  标签 (按回车添加)
+                </label>
+                <div className="flex flex-wrap gap-2 mb-2">
+                  {tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-600 text-white"
+                    >
+                      {tag}
+                      <button
+                        type="button"
+                        onClick={() => removeTag(tag)}
+                        className="ml-1.5 inline-flex items-center justify-center h-4 w-4 rounded-full text-orange-200 hover:bg-orange-700 hover:text-white focus:outline-none"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={newTag}
+                    onChange={(e) => setNewTag(e.target.value)}
+                    onKeyDown={handleAddTag}
+                    placeholder="输入标签后按回车..."
+                    className="block w-full px-3 py-2 pl-10 bg-slate-700 border border-slate-600 rounded-md text-white focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                  />
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <Tag className="h-4 w-4 text-gray-400" />
+                  </div>
+                </div>
               </div>
 
               <div>

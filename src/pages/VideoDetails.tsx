@@ -23,6 +23,12 @@ interface Video {
       content: string;
     };
   }[];
+  video_tags: {
+    tags: {
+      id: string;
+      name: string;
+    };
+  }[];
 }
 
 const VideoDetails = () => {
@@ -54,6 +60,12 @@ const VideoDetails = () => {
             p_speeches (
               id,
               content
+            )
+          ),
+          video_tags (
+            tags (
+              id,
+              name
             )
           )
         `)
@@ -214,6 +226,23 @@ const VideoDetails = () => {
                       className="px-2 py-1 bg-slate-700 text-orange-400 rounded-full text-xs font-medium border border-slate-600"
                     >
                       {item.p_speeches?.content}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {video.video_tags && video.video_tags.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-4 pb-4 border-b border-slate-700">
+                  <div className="flex items-center text-blue-500 mr-2">
+                    <Tag className="h-4 w-4 mr-1" />
+                    <span className="text-sm font-medium">标签:</span>
+                  </div>
+                  {video.video_tags.map((item, index) => (
+                    <span 
+                      key={index}
+                      className="px-2 py-1 bg-slate-700 text-blue-400 rounded-full text-xs font-medium border border-slate-600"
+                    >
+                      {item.tags?.name}
                     </span>
                   ))}
                 </div>
