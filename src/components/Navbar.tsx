@@ -33,7 +33,7 @@ const Navbar = () => {
                   <Film className="w-4 h-4 mr-1" />
                   视频
                 </Link>
-                <Link to="/review" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium flex items-center text-blue-400">
+                <Link to="/match-review" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium flex items-center text-blue-400">
                   <ClipboardList className="w-4 h-4 mr-1" />
                   复盘
                 </Link>
