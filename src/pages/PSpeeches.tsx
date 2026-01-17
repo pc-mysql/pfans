@@ -1,0 +1,164 @@
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
+import { Plus, Tag, MessageSquare } from 'lucide-react';
+
+interface PSpeech {
+  id: string;
+  content: string;
+  created_at: string;
+  usage_count?: number; // Optional, needs to be calculated
+}
+
+const PSpeeches = () => {
+  const { user } = useAuth();
+  const [speeches, setSpeeches] = useState<PSpeech[]>([]);
+  const [newSpeech, setNewSpeech] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchSpeeches();
+  }, []);
+
+  const fetchSpeeches = async () => {
+    try {
+      // Fetch speeches
+      const { data, error } = await supabase
+        .from('p_speeches')
+        .select(`
+          *,
+          video_p_speeches (count)
+        `)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      // Process data to include usage count
+      const processed = data?.map((s: any) => ({
+        ...s,
+        usage_count: s.video_p_speeches?.[0]?.count || 0
+      })) || [];
+
+      setSpeeches(processed);
+    } catch (err) {
+      console.error('Error fetching speeches:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddSpeech = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      setError('请先登录');
+      return;
+    }
+    if (!newSpeech.trim()) return;
+
+    setAdding(true);
+    setError(null);
+
+    try {
+      const { data, error } = await supabase
+        .from('p_speeches')
+        .insert({ content: newSpeech.trim() })
+        .select()
+        .single();
+
+      if (error) {
+        if (error.code === '23505') { // Unique violation
+          setError('这个p言p语已经存在了');
+        } else {
+          throw error;
+        }
+        return;
+      }
+
+      if (data) {
+        setSpeeches([{ ...data, usage_count: 0 }, ...speeches]);
+        setNewSpeech('');
+      }
+    } catch (err: any) {
+      console.error('Error adding speech:', err);
+      setError(err.message || '添加失败');
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-white flex items-center">
+            <MessageSquare className="mr-3 h-8 w-8 text-orange-500" />
+            p言p语大赏
+          </h1>
+          <p className="mt-2 text-gray-400">收录无畏契约中的各种经典语录和黑话</p>
+        </div>
+      </div>
+
+      {/* Add New Speech Form */}
+      <div className="bg-slate-800 rounded-lg p-6 mb-8 shadow-lg border border-slate-700">
+        <h2 className="text-xl font-semibold text-white mb-4">贡献新词</h2>
+        <form onSubmit={handleAddSpeech} className="flex gap-4">
+          <div className="flex-1">
+            <input
+              type="text"
+              value={newSpeech}
+              onChange={(e) => setNewSpeech(e.target.value)}
+              placeholder="输入你听到的p言p语..."
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all"
+            />
+            {error && <p className="mt-2 text-red-400 text-sm">{error}</p>}
+          </div>
+          <button
+            type="submit"
+            disabled={adding || !newSpeech.trim()}
+            className="px-6 py-3 bg-orange-600 text-white font-medium rounded-lg hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center"
+          >
+            <Plus className="h-5 w-5 mr-2" />
+            提交
+          </button>
+        </form>
+      </div>
+
+      {/* Speeches Grid */}
+      {loading ? (
+        <div className="text-center py-12 text-gray-400">加载中...</div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {speeches.map((speech) => (
+            <div 
+              key={speech.id}
+              className="bg-slate-800 rounded-lg p-6 hover:bg-slate-750 border border-slate-700 hover:border-orange-500/50 transition-all group"
+            >
+              <div className="flex items-start justify-between mb-4">
+                <Tag className="h-6 w-6 text-orange-500 opacity-75" />
+                <span className="text-xs text-gray-500 bg-slate-900 px-2 py-1 rounded-full">
+                  {speech.usage_count} 个视频相关
+                </span>
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2 break-words">
+                {speech.content}
+              </h3>
+              <p className="text-xs text-gray-500">
+                收录于 {new Date(speech.created_at).toLocaleDateString()}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+      
+      {!loading && speeches.length === 0 && (
+        <div className="text-center py-12 text-gray-500 bg-slate-800/50 rounded-lg border border-dashed border-slate-700">
+          <p>还没有p言p语，快来贡献第一个吧！</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default PSpeeches;

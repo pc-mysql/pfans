@@ -31,6 +31,9 @@ const Navbar = () => {
                 <Link to="/category/highlights" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium">
                   集锦
                 </Link>
+                <Link to="/p-speeches" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium text-orange-400">
+                  p言p语
+                </Link>
               </div>
             </div>
           </div>

@@ -8,6 +8,7 @@ import Register from './pages/Register';
 import Upload from './pages/Upload';
 import VideoDetails from './pages/VideoDetails';
 import Profile from './pages/Profile';
+import PSpeeches from './pages/PSpeeches';
 
 function App() {
   return (
@@ -23,6 +24,7 @@ function App() {
               <Route path="/upload" element={<Upload />} />
               <Route path="/video/:id" element={<VideoDetails />} />
               <Route path="/profile/:userId" element={<Profile />} />
+              <Route path="/p-speeches" element={<PSpeeches />} />
               {/* Category routes can reuse Home component with params if implemented */}
               <Route path="/category/:category" element={<Home />} />
             </Routes>
