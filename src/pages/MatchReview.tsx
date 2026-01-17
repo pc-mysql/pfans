@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { Calendar, Plus, Save, Tag, X, ChevronDown, ChevronUp, Edit2, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Calendar, Plus, Save, Tag, X, ChevronDown, ChevronUp, Edit2, Trash2, Video, ChevronLeft, ChevronRight } from 'lucide-react';
 
 // Data Constants
 const MAPS = [
@@ -31,6 +32,17 @@ interface MatchRound {
   round_score: string;
   description: string;
   tags: string[];
+  video_id?: string;
+  videos?: {
+    id: string;
+    title: string;
+  };
+}
+
+interface UserVideo {
+  id: string;
+  title: string;
+  created_at: string;
 }
 
 interface MatchReview {
@@ -53,6 +65,7 @@ const MatchReview = () => {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [userVideos, setUserVideos] = useState<UserVideo[]>([]);
   
   // Round Form State
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
@@ -60,7 +73,8 @@ const MatchReview = () => {
     round_score: '',
     description: '',
     newTag: '',
-    tags: [] as string[]
+    tags: [] as string[],
+    video_id: ''
   });
 
   // Form State
@@ -82,8 +96,24 @@ const MatchReview = () => {
   useEffect(() => {
     if (user) {
       fetchReviews();
+      fetchUserVideos();
     }
   }, [user, selectedDate]);
+
+  const fetchUserVideos = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('videos')
+        .select('id, title, created_at')
+        .eq('user_id', user?.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setUserVideos(data || []);
+    } catch (error) {
+      console.error('Error fetching videos:', error);
+    }
+  };
 
   const fetchReviews = async () => {
     setLoading(true);
@@ -96,7 +126,12 @@ const MatchReview = () => {
             id,
             round_score,
             description,
-            tags
+            tags,
+            video_id,
+            videos (
+              id,
+              title
+            )
           )
         `)
         .eq('user_id', user?.id)
@@ -180,7 +215,8 @@ const MatchReview = () => {
         match_review_id: matchId,
         round_score: roundForm.round_score,
         description: roundForm.description,
-        tags: roundForm.tags
+        tags: roundForm.tags,
+        video_id: roundForm.video_id || null
       });
 
       if (error) throw error;
@@ -191,7 +227,8 @@ const MatchReview = () => {
         round_score: '',
         description: '',
         newTag: '',
-        tags: []
+        tags: [],
+        video_id: ''
       });
       setSelectedMatchId(null);
     } catch (error) {
@@ -305,18 +342,40 @@ const MatchReview = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold text-white flex items-center">
-          <Calendar className="mr-3 h-8 w-8 text-orange-500" />
+      <div className="flex justify-between items-center mb-8 bg-slate-800 p-4 rounded-lg shadow-lg border border-slate-700">
+        <h1 className="text-2xl font-bold text-white flex items-center">
+          <Calendar className="mr-3 h-6 w-6 text-orange-500" />
           对局复盘
         </h1>
-        <div className="flex items-center space-x-4">
-          <input
-            type="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="bg-slate-800 text-white border border-slate-700 rounded-lg px-4 py-2 focus:outline-none focus:border-orange-500"
-          />
+        <div className="flex items-center space-x-2">
+          <button 
+            onClick={() => {
+              const date = new Date(selectedDate);
+              date.setDate(date.getDate() - 1);
+              setSelectedDate(date.toISOString().split('T')[0]);
+            }}
+            className="p-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-white transition-colors"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <div className="relative">
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="bg-slate-700 text-white border-none rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-500 font-medium cursor-pointer"
+            />
+          </div>
+          <button 
+            onClick={() => {
+              const date = new Date(selectedDate);
+              date.setDate(date.getDate() + 1);
+              setSelectedDate(date.toISOString().split('T')[0]);
+            }}
+            className="p-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-white transition-colors"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
         </div>
       </div>
 
@@ -605,6 +664,22 @@ const MatchReview = () => {
                         />
                       </div>
                     </div>
+
+                    <div className="mb-3">
+                      <label className="block text-xs text-gray-500 mb-1">关联视频</label>
+                      <select
+                        value={roundForm.video_id}
+                        onChange={(e) => setRoundForm({ ...roundForm, video_id: e.target.value })}
+                        className="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-sm"
+                      >
+                        <option value="">选择视频 (可选)</option>
+                        {userVideos.map(video => (
+                          <option key={video.id} value={video.id}>
+                            {video.title} ({new Date(video.created_at).toLocaleDateString()})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                     
                     <div className="mb-3">
                       <label className="block text-xs text-gray-500 mb-1">标记</label>
@@ -656,8 +731,20 @@ const MatchReview = () => {
                     {review.match_rounds.map(round => (
                       <div key={round.id} className="bg-slate-900/30 rounded p-2 flex items-start justify-between">
                         <div>
-                          <span className="text-orange-500 font-bold mr-2">{round.round_score}</span>
-                          <span className="text-gray-300 text-sm">{round.description}</span>
+                          <div className="flex items-center">
+                            <span className="text-orange-500 font-bold mr-2">{round.round_score}</span>
+                            <span className="text-gray-300 text-sm">{round.description}</span>
+                            {round.videos && (
+                              <Link 
+                                to={`/video/${round.video_id}`}
+                                className="ml-2 text-blue-400 hover:text-blue-300 flex items-center text-xs"
+                                title={`跳转到视频: ${round.videos.title}`}
+                              >
+                                <Video className="h-3 w-3 mr-1" />
+                                观看回放
+                              </Link>
+                            )}
+                          </div>
                         </div>
                         <div className="flex gap-1 items-center">
                           {round.tags && round.tags.map(tag => (
