@@ -12,6 +12,7 @@ import PSpeeches from './pages/PSpeeches';
 import Gallery from './pages/Gallery';
 import AdminDashboard from './pages/AdminDashboard';
 import MatchReview from './pages/MatchReview';
+import MatchDetail from './pages/MatchDetail';
 import VideoTimeline from './pages/VideoTimeline';
 import Users from './pages/Users';
 import BilibiliLive from './pages/BilibiliLive';
@@ -36,7 +37,8 @@ function App() {
               <Route path="/p-speeches" element={<PSpeeches />} />
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/review" element={<MatchReview />} />
+              <Route path="/match-review" element={<MatchReview />} />
+              <Route path="/match/:id" element={<MatchDetail />} />
               {/* Category routes can reuse Home component with params if implemented */}
               <Route path="/category/:category" element={<Home />} />
             </Routes>
