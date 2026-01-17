@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { Plus, Tag, MessageSquare, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 interface PSpeech {
   id: string;
@@ -9,6 +10,10 @@ interface PSpeech {
   created_at: string;
   usage_count?: number; // Optional, needs to be calculated
   user_id?: string;
+  users?: {
+    username: string;
+    avatar_url: string | null;
+  };
 }
 
 const PSpeeches = () => {
@@ -30,6 +35,10 @@ const PSpeeches = () => {
         .from('p_speeches')
         .select(`
           *,
+          users (
+            username,
+            avatar_url
+          ),
           video_p_speeches (count)
         `)
         .order('created_at', { ascending: false });
@@ -64,8 +73,17 @@ const PSpeeches = () => {
     try {
       const { data, error } = await supabase
         .from('p_speeches')
-        .insert({ content: newSpeech.trim() })
-        .select()
+        .insert({ 
+          content: newSpeech.trim(),
+          user_id: user.id
+        })
+        .select(`
+          *,
+          users (
+            username,
+            avatar_url
+          )
+        `)
         .single();
 
       if (error) {
@@ -175,9 +193,29 @@ const PSpeeches = () => {
               <h3 className="text-lg font-bold text-white mb-2 break-words">
                 {speech.content}
               </h3>
-              <p className="text-xs text-gray-500">
-                收录于 {new Date(speech.created_at).toLocaleDateString()}
-              </p>
+              <div className="flex items-center justify-between mt-4 border-t border-slate-700 pt-3">
+                <div className="flex items-center">
+                  {speech.users ? (
+                    <Link to={`/profile/${speech.user_id}`} className="flex items-center group">
+                      <div className="h-6 w-6 rounded-full bg-slate-600 flex items-center justify-center text-white font-bold overflow-hidden border border-slate-600 group-hover:border-orange-500 transition-colors mr-2">
+                        {speech.users.avatar_url ? (
+                          <img src={speech.users.avatar_url} alt={speech.users.username} className="h-full w-full object-cover" />
+                        ) : (
+                          speech.users.username?.[0]?.toUpperCase() || 'U'
+                        )}
+                      </div>
+                      <span className="text-xs text-gray-400 group-hover:text-orange-500 transition-colors">
+                        {speech.users.username}
+                      </span>
+                    </Link>
+                  ) : (
+                    <span className="text-xs text-gray-500">匿名用户</span>
+                  )}
+                </div>
+                <span className="text-xs text-gray-500">
+                  {new Date(speech.created_at).toLocaleDateString()}
+                </span>
+              </div>
             </div>
           ))}
         </div>
