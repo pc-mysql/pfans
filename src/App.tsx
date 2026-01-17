@@ -12,6 +12,7 @@ import PSpeeches from './pages/PSpeeches';
 import Gallery from './pages/Gallery';
 import Live from './pages/Live';
 import AdminDashboard from './pages/AdminDashboard';
+import MatchReview from './pages/MatchReview';
 
 function App() {
   return (
@@ -31,6 +32,7 @@ function App() {
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/live" element={<Live />} />
               <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/review" element={<MatchReview />} />
               {/* Category routes can reuse Home component with params if implemented */}
               <Route path="/category/:category" element={<Home />} />
             </Routes>

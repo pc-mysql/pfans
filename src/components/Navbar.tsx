@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Search, Upload, User, LogOut, Image as ImageIcon, Radio, ShieldAlert } from 'lucide-react';
+import { Search, Upload, User, LogOut, Image as ImageIcon, Radio, ShieldAlert, ClipboardList } from 'lucide-react';
 
 const Navbar = () => {
   const { user, signOut } = useAuth();
@@ -29,6 +29,10 @@ const Navbar = () => {
                 </Link>
                 <Link to="/category/competitive" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium">
                   排位
+                </Link>
+                <Link to="/review" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium flex items-center text-blue-400">
+                  <ClipboardList className="w-4 h-4 mr-1" />
+                  复盘
                 </Link>
                 <Link to="/category/highlights" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium">
                   集锦
