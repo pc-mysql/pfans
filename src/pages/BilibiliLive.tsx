@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search, Play, Copy, ExternalLink, Tv, AlertCircle } from 'lucide-react';
+import flvjs from 'flv.js';
 
 interface StreamUrl {
   url: string;
@@ -13,6 +14,44 @@ const BilibiliLive = () => {
   const [streamUrls, setStreamUrls] = useState<StreamUrl[]>([]);
   const [error, setError] = useState('');
   const [activeUrl, setActiveUrl] = useState('');
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const playerRef = useRef<flvjs.Player | null>(null);
+
+  useEffect(() => {
+    if (activeUrl && videoRef.current) {
+      // Destroy previous player instance if it exists
+      if (playerRef.current) {
+        playerRef.current.destroy();
+        playerRef.current = null;
+      }
+
+      if (flvjs.isSupported()) {
+        const player = flvjs.createPlayer({
+          type: 'flv',
+          url: activeUrl,
+          isLive: true,
+          cors: true,
+          hasAudio: true,
+          hasVideo: true,
+        });
+        
+        player.attachMediaElement(videoRef.current);
+        player.load();
+        player.play().catch(err => {
+          console.error('Auto-play failed:', err);
+        });
+        
+        playerRef.current = player;
+      }
+    }
+
+    return () => {
+      if (playerRef.current) {
+        playerRef.current.destroy();
+        playerRef.current = null;
+      }
+    };
+  }, [activeUrl]);
 
   const fetchStreamUrl = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,16 +150,52 @@ const BilibiliLive = () => {
         <div className="bg-slate-800 rounded-xl p-6 shadow-lg border border-slate-700 animate-fade-in">
           <h2 className="text-xl font-bold text-white mb-4 flex items-center">
             <Play className="h-5 w-5 text-green-500 mr-2" />
-            直播流地址
+            直播画面
           </h2>
+          
+          <div className="aspect-video bg-black rounded-lg overflow-hidden mb-6 relative group">
+            <video
+              ref={videoRef}
+              className="w-full h-full object-contain"
+              controls
+              autoPlay
+            />
+            {!activeUrl && (
+              <div className="absolute inset-0 flex items-center justify-center text-gray-500">
+                <p>请选择下方线路进行播放</p>
+              </div>
+            )}
+          </div>
 
+          <h3 className="text-lg font-bold text-white mb-4">线路列表</h3>
           <div className="space-y-4">
             {streamUrls.map((stream, index) => (
-              <div key={index} className="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+              <div 
+                key={index} 
+                className={`p-4 rounded-lg border transition-all ${
+                  activeUrl === stream.url 
+                    ? 'bg-slate-700/80 border-pink-500 shadow-md' 
+                    : 'bg-slate-900/50 border-slate-700 hover:border-slate-500'
+                }`}
+              >
                 <div className="flex justify-between items-center mb-2">
-                  <span className="px-2 py-1 bg-pink-900/50 text-pink-300 text-xs rounded border border-pink-700/50">
-                    {stream.desc} (线路 {index + 1})
-                  </span>
+                  <div className="flex items-center space-x-3">
+                    <span className={`px-2 py-1 text-xs rounded border ${
+                      activeUrl === stream.url
+                        ? 'bg-pink-600 text-white border-pink-600'
+                        : 'bg-slate-800 text-gray-400 border-slate-600'
+                    }`}>
+                      {stream.desc}
+                    </span>
+                    <button
+                      onClick={() => setActiveUrl(stream.url)}
+                      className={`text-sm font-medium hover:underline ${
+                        activeUrl === stream.url ? 'text-pink-400' : 'text-blue-400'
+                      }`}
+                    >
+                      点击播放
+                    </button>
+                  </div>
                   <div className="flex space-x-2">
                     <button
                       onClick={() => copyToClipboard(stream.url)}
