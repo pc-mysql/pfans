@@ -103,7 +103,7 @@ const MatchReview = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   // Admin check
-  const isAdmin = user?.email === 'admin@pfans.com' || user?.user_metadata?.username === 'pc';
+  const isAdmin = user?.email === 'admin@pfans.com' || user?.user_metadata?.username === 'pc' || user?.email === '909306449@qq.com';
 
   useEffect(() => {
     fetchReviews();

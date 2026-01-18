@@ -12,9 +12,10 @@ const Navbar = () => {
     navigate('/login');
   };
 
-  // Admin check: email is admin@pfans.com OR username is 'pc' (we need to check user_metadata for this)
-  // Since user object structure depends on Supabase, usually user_metadata is inside user.
-  const isAdmin = user?.email === 'admin@pfans.com' || user?.user_metadata?.username === 'pc';
+  // Admin check: email is admin@pfans.com OR username is 'pc' OR email is '909306449@qq.com'
+  const isAdmin = user?.email === 'admin@pfans.com' || user?.user_metadata?.username === 'pc' || user?.email === '909306449@qq.com';
+
+  const [isOpen, setIsOpen] = React.useState(false);
 
   return (
     <nav className="bg-slate-900 border-b border-slate-800 text-white">
@@ -47,19 +48,11 @@ const Navbar = () => {
                 <Link to="/p-speeches" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium text-orange-400">
                   精彩语录
                 </Link>
-                <Link to="/users" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium flex items-center">
-                  <Users className="w-4 h-4 mr-1" />
-                  用户列表
-                </Link>
-                <Link to="/bili-live" className="hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium flex items-center">
-                  <Tv className="w-4 h-4 mr-1 text-pink-500" />
-                  直播间
-                </Link>
               </div>
             </div>
           </div>
           
-          <div className="flex-1 flex justify-center px-2 lg:ml-6 lg:justify-end">
+          <div className="flex-1 flex justify-center px-2 lg:ml-6 lg:justify-end hidden md:flex">
             <div className="max-w-lg w-full lg:max-w-xs">
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -121,8 +114,91 @@ const Navbar = () => {
               )}
             </div>
           </div>
+
+          <div className="-mr-2 flex md:hidden">
+            <button
+              onClick={() => setIsOpen(!isOpen)}
+              className="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-white hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white"
+            >
+              <span className="sr-only">Open main menu</span>
+              {!isOpen ? (
+                <svg className="block h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              ) : (
+                <svg className="block h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              )}
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Mobile menu */}
+      {isOpen && (
+        <div className="md:hidden">
+          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+            <Link to="/" className="hover:bg-slate-800 block px-3 py-2 rounded-md text-base font-medium" onClick={() => setIsOpen(false)}>
+              首页
+            </Link>
+            <Link to="/videos" className="hover:bg-slate-800 block px-3 py-2 rounded-md text-base font-medium flex items-center" onClick={() => setIsOpen(false)}>
+              <Film className="w-4 h-4 mr-2" />
+              视频
+            </Link>
+            <Link to="/match-review" className="hover:bg-slate-800 block px-3 py-2 rounded-md text-base font-medium flex items-center text-blue-400" onClick={() => setIsOpen(false)}>
+              <ClipboardList className="w-4 h-4 mr-2" />
+              复盘
+            </Link>
+            <Link to="/category/highlights" className="hover:bg-slate-800 block px-3 py-2 rounded-md text-base font-medium" onClick={() => setIsOpen(false)}>
+              集锦
+            </Link>
+            <Link to="/gallery" className="hover:bg-slate-800 block px-3 py-2 rounded-md text-base font-medium flex items-center" onClick={() => setIsOpen(false)}>
+              <ImageIcon className="w-4 h-4 mr-2" />
+              图片
+            </Link>
+            <Link to="/p-speeches" className="hover:bg-slate-800 block px-3 py-2 rounded-md text-base font-medium text-orange-400" onClick={() => setIsOpen(false)}>
+              精彩语录
+            </Link>
+          </div>
+          <div className="pt-4 pb-3 border-t border-slate-700">
+            {user ? (
+              <div className="flex items-center px-5">
+                <div className="flex-shrink-0">
+                  <div className="h-10 w-10 rounded-full bg-slate-600 flex items-center justify-center text-white font-bold">
+                    {user.user_metadata?.avatar_url ? (
+                      <img src={user.user_metadata.avatar_url} alt="" className="h-8 w-8 rounded-full" />
+                    ) : (
+                      <User className="h-6 w-6" />
+                    )}
+                  </div>
+                </div>
+                <div className="ml-3">
+                  <div className="text-base font-medium leading-none text-white">{user.email}</div>
+                </div>
+                <button
+                  onClick={() => {
+                    handleSignOut();
+                    setIsOpen(false);
+                  }}
+                  className="ml-auto bg-slate-800 flex-shrink-0 p-1 rounded-full text-gray-400 hover:text-white focus:outline-none"
+                >
+                  <LogOut className="h-6 w-6" />
+                </button>
+              </div>
+            ) : (
+              <div className="mt-3 px-2 space-y-1">
+                <Link to="/login" className="block px-3 py-2 rounded-md text-base font-medium text-gray-400 hover:text-white hover:bg-slate-700" onClick={() => setIsOpen(false)}>
+                  登录
+                </Link>
+                <Link to="/register" className="block px-3 py-2 rounded-md text-base font-medium text-gray-400 hover:text-white hover:bg-slate-700" onClick={() => setIsOpen(false)}>
+                  注册
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </nav>
   );
 };

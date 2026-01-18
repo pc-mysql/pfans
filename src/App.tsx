@@ -32,8 +32,6 @@ function App() {
               <Route path="/video/:id" element={<VideoDetails />} />
               <Route path="/videos" element={<VideoTimeline />} />
               <Route path="/profile/:userId" element={<Profile />} />
-              <Route path="/users" element={<Users />} />
-              <Route path="/bili-live" element={<BilibiliLive />} />
               <Route path="/p-speeches" element={<PSpeeches />} />
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/admin" element={<AdminDashboard />} />
