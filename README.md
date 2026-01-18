@@ -1,5 +1,8 @@
 # Pfans - 无畏契约粉丝社区
 
+![Build Status](https://img.shields.io/badge/build-passing-brightgreen)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
 Pfans 是一个专为无畏契约（Valorant）玩家打造的粉丝社区平台。在这里，你可以分享精彩的游戏录像、截图，参与比赛复盘讨论，以及收集和分享游戏中的“精彩语录”。
 
 ## 🌟 功能特性
