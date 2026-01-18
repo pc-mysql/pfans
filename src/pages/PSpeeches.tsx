@@ -88,32 +88,43 @@ const PSpeeches = () => {
     setError(null);
 
     try {
-      const { data, error } = await supabase
+      // 1. Insert the speech
+      const { data: speechData, error: insertError } = await supabase
         .from('p_speeches')
         .insert({ 
           content: newSpeech.trim(),
           user_id: user.id
         })
-        .select(`
-          *,
-          users (
-            username,
-            avatar_url
-          )
-        `)
+        .select()
         .single();
 
-      if (error) {
-        if (error.code === '23505') { // Unique violation
+      if (insertError) {
+        if (insertError.code === '23505') { // Unique violation
           setError('这个精彩语录已经存在了');
         } else {
-          throw error;
+          throw insertError;
         }
         return;
       }
 
-      if (data) {
-        setSpeeches([{ ...data, usage_count: 0 }, ...speeches]);
+      // 2. Fetch user details separately since foreign key might be missing
+      if (speechData) {
+        const { data: userData } = await supabase
+          .from('users')
+          .select('username, avatar_url')
+          .eq('id', user.id)
+          .single();
+
+        const newSpeechWithUser = {
+          ...speechData,
+          usage_count: 0,
+          users: userData || { 
+            username: user.user_metadata?.username || 'Unknown', 
+            avatar_url: user.user_metadata?.avatar_url || null 
+          }
+        };
+
+        setSpeeches([newSpeechWithUser, ...speeches]);
         setNewSpeech('');
       }
     } catch (err: any) {
